@@ -6,7 +6,6 @@ export interface CoreGroup {
   curriculumCode: string
   curriculumNameTh: string
   coreGroupNameTh: string
-  coreGroupNameEn: string | null
   description: string | null
   sortOrder: number
   status: EntityStatus | string
@@ -15,7 +14,6 @@ export interface CoreGroup {
 export interface CreateCoreGroupRequest {
   curriculumId: number
   coreGroupNameTh: string
-  coreGroupNameEn?: string | null
   description?: string | null
   sortOrder: number
   status: EntityStatus | string

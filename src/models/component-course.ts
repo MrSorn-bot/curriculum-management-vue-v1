@@ -17,16 +17,14 @@ export interface ComponentCourse {
   externalOwnerName: string | null
 
   courseStatus: EntityStatus | string
-  courseType: string | null
+  courseType: 0 | 1
 
   groupTypeId: number
   groupTypeNameTh: string
   componentGroupMinCredits: number
 
-  componentId: number
   componentTypeId: number
   componentTypeNameTh: string
-  componentMinCredits: number
 
   majorId: number
   majorNameTh: string
@@ -54,11 +52,10 @@ export interface ComponentCourseQueryParams extends BaseQueryParams {
   coreGroupId?: number | null
   majorId?: number | null
   componentTypeId?: number | null
-  componentId?: number | null
   groupTypeId?: number | null
   componentGroupId?: number | null
   courseId?: number | null
   ownerMajorId?: number | null
   status?: EntityStatus | string | null
-  courseType?: string | null
+  courseType?: 0 | 1 | null
 }

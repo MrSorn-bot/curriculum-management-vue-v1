@@ -74,14 +74,6 @@ const routes = [
         },
       },
       {
-        path: 'curriculum-components',
-        name: 'curriculum-components',
-        component: () => import('@/views/curriculumComponent/CurriculumComponentView.vue'),
-        meta: {
-          roles: ['Staff', 'Admin'],
-        },
-      },
-      {
         path: 'component-groups',
         name: 'component-groups',
         component: () => import('@/views/componentGroup/ComponentGroupView.vue'),
@@ -105,6 +97,24 @@ const routes = [
     roles: ['Staff', 'Admin'],
   },
 },
+      {
+        path: 'curriculum-transfers',
+        name: 'curriculum-transfers',
+        component: () => import('@/views/curriculumTransfer/CurriculumTransferView.vue'),
+        meta: { roles: ['Staff', 'Admin'] },
+      },
+      {
+        path: 'course-transfers',
+        name: 'course-transfers',
+        component: () => import('@/views/courseTransfer/CourseTransferView.vue'),
+        meta: { roles: ['Staff', 'Admin'] },
+      },
+      {
+        path: 'short-course-transfers',
+        name: 'short-course-transfers',
+        component: () => import('@/views/shortCourseTransfer/ShortCourseTransferView.vue'),
+        meta: { roles: ['Staff', 'Admin'] },
+      },
     ],
   },
   {

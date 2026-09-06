@@ -10,8 +10,8 @@ export const USER_ROLES = [
 ] as const
 
 export const COURSE_TYPES = [
-  { value: '0', label: 'รายวิชาปกติ' },
-  { value: '1', label: 'หลักสูตรระยะสั้น / รายวิชาระยะสั้น' },
+  { value: 0, label: 'รายวิชาปกติ' },
+  { value: 1, label: 'หลักสูตรระยะสั้น / รายวิชาระยะสั้น' },
 ] as const
 
 export const LECTURER_ROLE_TYPES = [

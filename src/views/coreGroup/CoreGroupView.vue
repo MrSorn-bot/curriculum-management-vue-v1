@@ -22,7 +22,6 @@ const filterCurriculumId = ref<number | null>(null)
 const form = reactive<CreateCoreGroupRequest>({
   curriculumId: 0,
   coreGroupNameTh: '',
-  coreGroupNameEn: null,
   description: null,
   sortOrder: 1,
   status: 'ACTIVE',
@@ -41,7 +40,6 @@ const resetForm = () => {
 
   form.curriculumId = filterCurriculumId.value ?? 0
   form.coreGroupNameTh = ''
-  form.coreGroupNameEn = null
   form.description = null
   form.sortOrder = getNextSortOrder()
   form.status = 'ACTIVE'
@@ -112,7 +110,6 @@ const openEditForm = (item: CoreGroup) => {
 
   form.curriculumId = item.curriculumId
   form.coreGroupNameTh = item.coreGroupNameTh
-  form.coreGroupNameEn = item.coreGroupNameEn
   form.description = item.description
   form.sortOrder = item.sortOrder
   form.status = item.status
@@ -146,7 +143,6 @@ const submitForm = async () => {
       const payload: UpdateCoreGroupRequest = {
         curriculumId: form.curriculumId,
         coreGroupNameTh: form.coreGroupNameTh,
-        coreGroupNameEn: form.coreGroupNameEn,
         description: form.description,
         sortOrder: form.sortOrder,
         status: form.status,
@@ -225,7 +221,6 @@ onMounted(async () => {
           <tr>
             <th>หลักสูตร</th>
             <th>ชื่อกลุ่มแกน</th>
-            <th>ชื่ออังกฤษ</th>
             <th>ลำดับ</th>
             <th>สถานะ</th>
             <th class="actions">จัดการ</th>
@@ -234,17 +229,16 @@ onMounted(async () => {
 
         <tbody>
           <tr v-if="loading">
-            <td colspan="6">กำลังโหลดข้อมูล...</td>
+            <td colspan="5">กำลังโหลดข้อมูล...</td>
           </tr>
 
           <tr v-else-if="coreGroups.length === 0">
-            <td colspan="6">ไม่พบข้อมูล</td>
+            <td colspan="5">ไม่พบข้อมูล</td>
           </tr>
 
           <tr v-for="item in coreGroups" :key="item.coreGroupId">
             <td>{{ item.curriculumNameTh }}</td>
             <td>{{ item.coreGroupNameTh }}</td>
-            <td>{{ item.coreGroupNameEn || '-' }}</td>
             <td>{{ item.sortOrder }}</td>
             <td>
               <span class="status">{{ item.status }}</span>
@@ -294,11 +288,6 @@ onMounted(async () => {
                 {{ name }}
               </option>
             </select>
-          </div>
-
-          <div class="form-group full">
-            <label>ชื่อกลุ่มแกนภาษาอังกฤษ</label>
-            <input v-model="form.coreGroupNameEn" />
           </div>
 
           <div class="form-group">

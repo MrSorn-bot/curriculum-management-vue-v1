@@ -23,11 +23,11 @@ const editingId = ref<number | null>(null)
 const search = ref('')
 const filterOwnerMajorId = ref<number | null>(null)
 const filterStatus = ref<string | null>(null)
-const filterCourseType = ref<string | null>(null)
+const filterCourseType = ref<0 | 1 | null>(null)
 
 const courseTypeOptions = [
-  { value: '0', label: 'รายวิชาปกติ' },
-  { value: '1', label: 'รายวิชา/หลักสูตรระยะสั้น' },
+  { value: 0 as const, label: 'รายวิชาปกติ' },
+  { value: 1 as const, label: 'รายวิชา/หลักสูตรระยะสั้น' },
 ]
 
 const form = reactive<CreateCourseRequest>({
@@ -47,7 +47,7 @@ const form = reactive<CreateCourseRequest>({
   descriptionEn: null,
 
   status: 'ACTIVE',
-  courseType: '0',
+  courseType: 0,
 })
 
 const loadMajors = async () => {
@@ -100,7 +100,7 @@ const resetForm = () => {
   form.descriptionEn = null
 
   form.status = 'ACTIVE'
-  form.courseType = '0'
+  form.courseType = 0
 }
 
 const openCreateForm = () => {
@@ -154,7 +154,7 @@ const getOwnerName = (item: Course) => {
   return item.externalOwnerName || 'หน่วยงานภายนอก'
 }
 
-const getCourseTypeLabel = (value: string | null) => {
+const getCourseTypeLabel = (value: 0 | 1) => {
   const option = courseTypeOptions.find((item) => item.value === value)
 
   return option?.label ?? '-'
@@ -288,7 +288,7 @@ onMounted(async () => {
         </option>
       </select>
 
-      <select v-model="filterCourseType" @change="loadCourses">
+        <select v-model.number="filterCourseType" @change="loadCourses">
         <option :value="null">ทุกประเภทวิชา</option>
 
         <option
@@ -441,7 +441,7 @@ onMounted(async () => {
           <div class="form-group">
             <label>ประเภทวิชา</label>
 
-            <select v-model="form.courseType">
+            <select v-model.number="form.courseType">
               <option
                 v-for="item in courseTypeOptions"
                 :key="item.value"

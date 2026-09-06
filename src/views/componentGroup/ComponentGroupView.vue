@@ -1,829 +1,156 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-
 import { curriculumService } from '@/services/curriculumService'
 import { coreGroupService } from '@/services/coreGroupService'
 import { majorService } from '@/services/majorService'
-import { curriculumComponentService } from '@/services/curriculumComponentService'
 import { groupTypeService } from '@/services/groupTypeService'
 import { componentGroupService } from '@/services/componentGroupService'
-
 import type { Curriculum } from '@/models/curriculum'
 import type { CoreGroup } from '@/models/core-group'
 import type { Major } from '@/models/major'
-import type { CurriculumComponent } from '@/models/curriculum-component'
 import type { GroupType } from '@/models/group-type'
-import type {
-    ComponentGroup,
-    CreateComponentGroupRequest,
-    UpdateComponentGroupRequest,
-} from '@/models/component-group'
+import type { ComponentGroup, CreateComponentGroupRequest } from '@/models/component-group'
 
 const curriculums = ref<Curriculum[]>([])
+const coreGroups = ref<CoreGroup[]>([])
+const majors = ref<Major[]>([])
 const groupTypes = ref<GroupType[]>([])
-const formGroupTypes = ref<GroupType[]>([])
-const componentGroups = ref<ComponentGroup[]>([])
-
-const filterCoreGroups = ref<CoreGroup[]>([])
-const filterMajors = ref<Major[]>([])
-const filterComponents = ref<CurriculumComponent[]>([])
-
-const formCoreGroups = ref<CoreGroup[]>([])
-const formMajors = ref<Major[]>([])
-const formComponents = ref<CurriculumComponent[]>([])
-
+const items = ref<ComponentGroup[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
-
 const isFormOpen = ref(false)
 const editingId = ref<number | null>(null)
-
 const filterCurriculumId = ref<number | null>(null)
 const filterCoreGroupId = ref<number | null>(null)
 const filterMajorId = ref<number | null>(null)
-const filterComponentId = ref<number | null>(null)
 const filterGroupTypeId = ref<number | null>(null)
+const formCoreGroups = ref<CoreGroup[]>([])
+const formMajors = ref<Major[]>([])
+const formCurriculumId = ref(0)
+const formCoreGroupId = ref(0)
+const form = reactive<CreateComponentGroupRequest>({ majorId: 0, groupTypeId: 0, minCredits: 0, sortOrder: 1 })
 
-const selectedCurriculumId = ref<number | null>(null)
-const selectedCoreGroupId = ref<number | null>(null)
-const selectedMajorId = ref<number | null>(null)
-
-const form = reactive<CreateComponentGroupRequest>({
-    componentId: 0,
-    groupTypeId: 0,
-    minCredits: 0,
-    sortOrder: 1,
-})
-
-const loadCurriculums = async () => {
-    const response = await curriculumService.getAll({
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    curriculums.value = response.data.data
+const loadMasters = async () => {
+  const [curriculumResponse, groupTypeResponse] = await Promise.all([
+    curriculumService.getAll({ pageIndex: 1, pageSize: 100 }),
+    groupTypeService.getAll({ pageIndex: 1, pageSize: 100 }),
+  ])
+  curriculums.value = curriculumResponse.data.data
+  groupTypes.value = groupTypeResponse.data.data
 }
 
-const loadGroupTypes = async () => {
-    const response = await groupTypeService.getAll({
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    groupTypes.value = response.data.data
+const loadCoreGroups = async (curriculumId: number | null, target: typeof coreGroups) => {
+  target.value = curriculumId
+    ? (await coreGroupService.getAll({ curriculumId, pageIndex: 1, pageSize: 100 })).data.data
+    : []
 }
 
-const loadFilterCoreGroups = async () => {
-    filterCoreGroupId.value = null
-    filterMajorId.value = null
-    filterComponentId.value = null
-    filterMajors.value = []
-    filterComponents.value = []
-
-    if (!filterCurriculumId.value) {
-        filterCoreGroups.value = []
-        return
-    }
-
-    const response = await coreGroupService.getAll({
-        curriculumId: filterCurriculumId.value,
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    filterCoreGroups.value = response.data.data
+const loadMajors = async (coreGroupId: number | null, target: typeof majors) => {
+  target.value = coreGroupId
+    ? (await majorService.getAll({ coreGroupId, pageIndex: 1, pageSize: 100 })).data.data
+    : []
 }
 
-const loadFilterMajors = async () => {
-    filterMajorId.value = null
-    filterComponentId.value = null
-    filterComponents.value = []
-
-    if (!filterCoreGroupId.value) {
-        filterMajors.value = []
-        return
-    }
-
-    const response = await majorService.getAll({
-        coreGroupId: filterCoreGroupId.value,
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    filterMajors.value = response.data.data
+const onFilterCurriculum = async () => {
+  filterCoreGroupId.value = null; filterMajorId.value = null; majors.value = []
+  await loadCoreGroups(filterCurriculumId.value, coreGroups); await loadItems()
+}
+const onFilterCoreGroup = async () => {
+  filterMajorId.value = null; await loadMajors(filterCoreGroupId.value, majors); await loadItems()
+}
+const onFormCurriculum = async () => {
+  formCoreGroupId.value = 0; form.majorId = 0; formMajors.value = []
+  await loadCoreGroups(formCurriculumId.value || null, formCoreGroups)
+}
+const onFormCoreGroup = async () => {
+  form.majorId = 0; await loadMajors(formCoreGroupId.value || null, formMajors)
 }
 
-const loadFilterComponents = async () => {
-    filterComponentId.value = null
-
-    if (!filterMajorId.value) {
-        filterComponents.value = []
-        return
-    }
-
-    const response = await curriculumComponentService.getAll({
-        majorId: filterMajorId.value,
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    filterComponents.value = response.data.data
+const loadItems = async () => {
+  loading.value = true; errorMessage.value = ''
+  try {
+    items.value = (await componentGroupService.getAll({
+      curriculumId: filterCurriculumId.value,
+      coreGroupId: filterCoreGroupId.value,
+      majorId: filterMajorId.value,
+      groupTypeId: filterGroupTypeId.value,
+      pageIndex: 1, pageSize: 100,
+    })).data.data
+  } catch { errorMessage.value = 'โหลดข้อมูลกลุ่มวิชาไม่สำเร็จ' }
+  finally { loading.value = false }
 }
 
-const loadFormCoreGroups = async () => {
-    selectedCoreGroupId.value = null
-    selectedMajorId.value = null
-    form.componentId = 0
-    formMajors.value = []
-    formComponents.value = []
-
-    if (!selectedCurriculumId.value) {
-        formCoreGroups.value = []
-        return
-    }
-
-    const response = await coreGroupService.getAll({
-        curriculumId: selectedCurriculumId.value,
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    formCoreGroups.value = response.data.data
+const nextSortOrder = (majorId: number) => {
+  const values = items.value.filter((x) => x.majorId === majorId).map((x) => x.sortOrder)
+  return values.length ? Math.max(...values) + 1 : 1
 }
 
-const loadFormMajors = async () => {
-    selectedMajorId.value = null
-    form.componentId = 0
-    formComponents.value = []
-
-    if (!selectedCoreGroupId.value) {
-        formMajors.value = []
-        return
-    }
-
-    const response = await majorService.getAll({
-        coreGroupId: selectedCoreGroupId.value,
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    formMajors.value = response.data.data
-}
-const loadFormGroupTypes = async (resetSelected = true) => {
-    if (resetSelected) {
-        form.groupTypeId = 0
-    }
-
-    formGroupTypes.value = []
-
-    if (!form.componentId) {
-        return
-    }
-
-    const selectedComponent = formComponents.value.find(
-        (item) => item.componentId === form.componentId,
-    )
-
-    if (!selectedComponent) {
-        return
-    }
-
-    const response = await groupTypeService.getAll({
-        componentTypeId: selectedComponent.componentTypeId,
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    formGroupTypes.value = response.data.data
-}
-const loadFormComponents = async () => {
-    form.componentId = 0
-    form.groupTypeId = 0
-    formGroupTypes.value = []
-
-    if (!selectedMajorId.value) {
-        formComponents.value = []
-        return
-    }
-
-    const response = await curriculumComponentService.getAll({
-        majorId: selectedMajorId.value,
-        pageIndex: 1,
-        pageSize: 100,
-    })
-
-    formComponents.value = response.data.data
-}
-const handleFormComponentChange = async () => {
-    form.sortOrder = getNextSortOrder()
-    await loadFormGroupTypes()
-}
-const loadComponentGroups = async () => {
-    loading.value = true
-    errorMessage.value = ''
-
-    try {
-        const response = await componentGroupService.getAll({
-            curriculumId: filterCurriculumId.value,
-            coreGroupId: filterCoreGroupId.value,
-            majorId: filterMajorId.value,
-            componentId: filterComponentId.value,
-            groupTypeId: filterGroupTypeId.value,
-            pageIndex: 1,
-            pageSize: 100,
-        })
-
-        componentGroups.value = response.data.data
-    } catch {
-        errorMessage.value = 'โหลดข้อมูลโครงสร้างหลักสูตรระดับที่ 2 ไม่สำเร็จ'
-    } finally {
-        loading.value = false
-    }
+const openCreate = () => {
+  editingId.value = null; formCurriculumId.value = 0; formCoreGroupId.value = 0
+  formCoreGroups.value = []; formMajors.value = []
+  form.majorId = 0; form.groupTypeId = 0; form.minCredits = 0; form.sortOrder = 1
+  isFormOpen.value = true
 }
 
-const handleFilterCurriculumChange = async () => {
-    await loadFilterCoreGroups()
-    await loadComponentGroups()
+const openEdit = async (item: ComponentGroup) => {
+  editingId.value = item.componentGroupId
+  formCurriculumId.value = item.curriculumId; await loadCoreGroups(item.curriculumId, formCoreGroups)
+  formCoreGroupId.value = item.coreGroupId; await loadMajors(item.coreGroupId, formMajors)
+  form.majorId = item.majorId; form.groupTypeId = item.groupTypeId
+  form.minCredits = item.minCredits; form.sortOrder = item.sortOrder
+  isFormOpen.value = true
 }
 
-const handleFilterCoreGroupChange = async () => {
-    await loadFilterMajors()
-    await loadComponentGroups()
+const submit = async () => {
+  errorMessage.value = ''
+  if (form.majorId <= 0 || form.groupTypeId <= 0) { errorMessage.value = 'กรุณาเลือกสาขาและกลุ่มวิชา'; return }
+  try {
+    if (editingId.value) await componentGroupService.update(editingId.value, { ...form })
+    else await componentGroupService.create({ ...form })
+    isFormOpen.value = false; await loadItems()
+  } catch { errorMessage.value = 'บันทึกข้อมูลไม่สำเร็จ' }
 }
 
-const handleFilterMajorChange = async () => {
-    await loadFilterComponents()
-    await loadComponentGroups()
+const remove = async (id: number) => {
+  if (!confirm('ต้องการลบกลุ่มวิชานี้หรือไม่?')) return
+  try { await componentGroupService.remove(id); await loadItems() }
+  catch { errorMessage.value = 'ลบข้อมูลไม่สำเร็จ อาจมีรายวิชาใช้งานอยู่' }
 }
 
-const handleFormCurriculumChange = async () => {
-    await loadFormCoreGroups()
+const groupLabel = (id: number) => {
+  const group = groupTypes.value.find((x) => x.groupTypeId === id)
+  return group ? `${group.componentTypeNameTh} / ${group.groupTypeNameTh}` : `ID: ${id}`
 }
 
-const handleFormCoreGroupChange = async () => {
-    await loadFormMajors()
-}
-
-const handleFormMajorChange = async () => {
-    await loadFormComponents()
-}
-
-const getNextSortOrder = () => {
-    const sameComponentItems = componentGroups.value.filter(
-        (item) => item.componentId === form.componentId,
-    )
-
-    if (sameComponentItems.length === 0) return 1
-
-    return Math.max(...sameComponentItems.map((item) => item.sortOrder)) + 1
-}
-
-const resetForm = () => {
-    editingId.value = null
-
-    selectedCurriculumId.value = filterCurriculumId.value
-    selectedCoreGroupId.value = filterCoreGroupId.value
-    selectedMajorId.value = filterMajorId.value
-
-    form.componentId = filterComponentId.value ?? 0
-    form.groupTypeId = 0
-    form.minCredits = 0
-    form.sortOrder = 1
-}
-
-const openCreateForm = async () => {
-    resetForm()
-
-    if (selectedCurriculumId.value) {
-        const oldCoreGroupId = selectedCoreGroupId.value
-        const oldMajorId = selectedMajorId.value
-        const oldComponentId = form.componentId
-
-        await loadFormCoreGroups()
-
-        selectedCoreGroupId.value = oldCoreGroupId
-
-        if (selectedCoreGroupId.value) {
-            await loadFormMajors()
-            selectedMajorId.value = oldMajorId
-        }
-
-        if (selectedMajorId.value) {
-            await loadFormComponents()
-            form.componentId = oldComponentId
-        }
-        if (form.componentId) {
-            await loadFormGroupTypes()
-        }
-    }
-    else {
-        formCoreGroups.value = []
-        formMajors.value = []
-        formComponents.value = []
-    }
-
-    form.sortOrder = getNextSortOrder()
-
-    isFormOpen.value = true
-}
-
-const openEditForm = async (item: ComponentGroup) => {
-    editingId.value = item.componentGroupId
-
-    selectedCurriculumId.value = item.curriculumId
-    selectedCoreGroupId.value = item.coreGroupId
-    selectedMajorId.value = item.majorId
-
-    form.componentId = item.componentId
-    form.groupTypeId = item.groupTypeId
-    form.minCredits = item.minCredits
-    form.sortOrder = item.sortOrder
-
-    await loadFormCoreGroups()
-    selectedCoreGroupId.value = item.coreGroupId
-
-    await loadFormMajors()
-    selectedMajorId.value = item.majorId
-
-    await loadFormComponents()
-    form.componentId = item.componentId
-
-    await loadFormGroupTypes(false)
-    form.groupTypeId = item.groupTypeId
-
-    isFormOpen.value = true
-}
-
-const validateForm = () => {
-    if (!selectedCurriculumId.value) {
-        errorMessage.value = 'กรุณาเลือกหลักสูตร'
-        return false
-    }
-
-    if (!selectedCoreGroupId.value) {
-        errorMessage.value = 'กรุณาเลือกกลุ่มแกน'
-        return false
-    }
-
-    if (!selectedMajorId.value) {
-        errorMessage.value = 'กรุณาเลือกสาขาวิชา'
-        return false
-    }
-
-    if (!form.componentId || form.componentId <= 0) {
-        errorMessage.value = 'กรุณาเลือกหมวดวิชา'
-        return false
-    }
-
-    if (!form.groupTypeId || form.groupTypeId <= 0) {
-        errorMessage.value = 'กรุณาเลือกกลุ่มวิชา'
-        return false
-    }
-    const selectedComponent = formComponents.value.find(
-        (item) => item.componentId === form.componentId,
-    )
-
-    const selectedGroupType = formGroupTypes.value.find(
-        (item) => item.groupTypeId === form.groupTypeId,
-    )
-
-    if (!selectedComponent) {
-        errorMessage.value = 'ไม่พบหมวดวิชาที่เลือก'
-        return false
-    }
-
-    if (!selectedGroupType) {
-        errorMessage.value = 'ไม่พบกลุ่มวิชาที่เลือก'
-        return false
-    }
-
-    if (selectedGroupType.componentTypeId !== selectedComponent.componentTypeId) {
-        errorMessage.value = 'กลุ่มวิชาที่เลือกไม่สอดคล้องกับหมวดวิชา'
-        return false
-    }
-    const isDuplicateSortOrder = componentGroups.value.some((item) => {
-        return (
-            item.componentId === form.componentId &&
-            item.sortOrder === form.sortOrder &&
-            item.componentGroupId !== editingId.value
-        )
-    })
-
-    if (isDuplicateSortOrder) {
-        errorMessage.value = 'ลำดับนี้ถูกใช้งานแล้ว กรุณาเลือกลำดับอื่น'
-        return false
-    }
-
-    return true
-}
-
-const submitForm = async () => {
-    errorMessage.value = ''
-
-    if (!validateForm()) return
-
-    try {
-        if (editingId.value) {
-            const payload: UpdateComponentGroupRequest = {
-                componentId: form.componentId,
-                groupTypeId: form.groupTypeId,
-                minCredits: form.minCredits,
-                sortOrder: form.sortOrder,
-            }
-
-            await componentGroupService.update(editingId.value, payload)
-        } else {
-            await componentGroupService.create(form)
-        }
-
-        isFormOpen.value = false
-        await loadComponentGroups()
-    } catch {
-        errorMessage.value = 'บันทึกข้อมูลไม่สำเร็จ'
-    }
-}
-
-const deleteComponentGroup = async (id: number) => {
-    const confirmed = confirm('ต้องการลบกลุ่มโครงสร้างนี้หรือไม่?')
-
-    if (!confirmed) return
-
-    try {
-        await componentGroupService.remove(id)
-        await loadComponentGroups()
-    } catch {
-        errorMessage.value =
-            'ลบข้อมูลไม่สำเร็จ อาจมีรายวิชาใช้งานอยู่ในกลุ่มนี้'
-    }
-}
-
-onMounted(async () => {
-    await loadCurriculums()
-    await loadGroupTypes()
-    await loadComponentGroups()
-})
+onMounted(async () => { await loadMasters(); await loadItems() })
 </script>
 
 <template>
-    <section class="page">
-        <div class="page-header">
-            <div>
-                <h1>โครงสร้างหลักสูตรระดับที่ 2</h1>
-                <p>จัดการกลุ่มวิชาภายในหมวดวิชาของหลักสูตร</p>
-            </div>
-
-            <button class="primary" @click="openCreateForm">
-                เพิ่มกลุ่มโครงสร้าง
-            </button>
-        </div>
-
-        <div class="toolbar">
-            <select v-model="filterCurriculumId" @change="handleFilterCurriculumChange">
-                <option :value="null">ทุกหลักสูตร</option>
-
-                <option v-for="item in curriculums" :key="item.curriculumId" :value="item.curriculumId">
-                    {{ item.curriculumNameTh }}
-                </option>
-            </select>
-
-            <select v-model="filterCoreGroupId" :disabled="!filterCurriculumId" @change="handleFilterCoreGroupChange">
-                <option :value="null">ทุกกลุ่มแกน</option>
-
-                <option v-for="item in filterCoreGroups" :key="item.coreGroupId" :value="item.coreGroupId">
-                    {{ item.coreGroupNameTh }}
-                </option>
-            </select>
-
-            <select v-model="filterMajorId" :disabled="!filterCoreGroupId" @change="handleFilterMajorChange">
-                <option :value="null">ทุกสาขาวิชา</option>
-
-                <option v-for="item in filterMajors" :key="item.majorId" :value="item.majorId">
-                    {{ item.majorNameTh }}
-                </option>
-            </select>
-
-            <select v-model="filterComponentId" :disabled="!filterMajorId" @change="loadComponentGroups">
-                <option :value="null">ทุกหมวดวิชา</option>
-
-                <option v-for="item in filterComponents" :key="item.componentId" :value="item.componentId">
-                    {{ item.componentTypeNameTh }}
-                </option>
-            </select>
-
-            <select v-model="filterGroupTypeId" @change="loadComponentGroups">
-                <option :value="null">ทุกกลุ่มวิชา</option>
-
-                <option v-for="item in groupTypes" :key="item.groupTypeId" :value="item.groupTypeId">
-                    {{ item.groupTypeNameTh }}
-                </option>
-            </select>
-
-            <button @click="loadComponentGroups">
-                ค้นหา
-            </button>
-        </div>
-
-        <p v-if="errorMessage" class="error">
-            {{ errorMessage }}
-        </p>
-
-        <div class="table-card">
-            <table>
-                <thead>
-                    <tr>
-                        <th>หลักสูตร</th>
-                        <th>กลุ่มแกน</th>
-                        <th>สาขาวิชา</th>
-                        <th>หมวดวิชา</th>
-                        <th>กลุ่มวิชา</th>
-                        <th>หน่วยกิตขั้นต่ำ</th>
-                        <th>ลำดับ</th>
-                        <th class="actions">จัดการ</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    <tr v-if="loading">
-                        <td colspan="8">กำลังโหลดข้อมูล...</td>
-                    </tr>
-
-                    <tr v-else-if="componentGroups.length === 0">
-                        <td colspan="8">ไม่พบข้อมูล</td>
-                    </tr>
-
-                    <tr v-for="item in componentGroups" :key="item.componentGroupId">
-                        <td>{{ item.curriculumNameTh }}</td>
-                        <td>{{ item.coreGroupNameTh }}</td>
-                        <td>{{ item.majorNameTh }}</td>
-                        <td>{{ item.componentTypeNameTh }}</td>
-                        <td>{{ item.groupTypeNameTh }}</td>
-                        <td>{{ item.minCredits }}</td>
-                        <td>{{ item.sortOrder }}</td>
-                        <td class="actions">
-                            <button @click="openEditForm(item)">
-                                แก้ไข
-                            </button>
-
-                            <button class="danger" @click="deleteComponentGroup(item.componentGroupId)">
-                                ลบ
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div v-if="isFormOpen" class="modal-backdrop">
-            <div class="modal">
-                <div class="modal-header">
-                    <h2>{{ editingId ? 'แก้ไขกลุ่มโครงสร้าง' : 'เพิ่มกลุ่มโครงสร้าง' }}</h2>
-
-                    <button class="ghost" @click="isFormOpen = false">
-                        ปิด
-                    </button>
-                </div>
-
-                <form @submit.prevent="submitForm" class="form-grid">
-                    <div class="form-group full">
-                        <label>หลักสูตร</label>
-
-                        <select v-model="selectedCurriculumId" required @change="handleFormCurriculumChange">
-                            <option :value="null">-- เลือกหลักสูตร --</option>
-
-                            <option v-for="item in curriculums" :key="item.curriculumId" :value="item.curriculumId">
-                                {{ item.curriculumNameTh }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="form-group full">
-                        <label>กลุ่มแกน</label>
-
-                        <select v-model="selectedCoreGroupId" required :disabled="!selectedCurriculumId"
-                            @change="handleFormCoreGroupChange">
-                            <option :value="null">-- เลือกกลุ่มแกน --</option>
-
-                            <option v-for="item in formCoreGroups" :key="item.coreGroupId" :value="item.coreGroupId">
-                                {{ item.coreGroupNameTh }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="form-group full">
-                        <label>สาขาวิชา</label>
-
-                        <select v-model="selectedMajorId" required :disabled="!selectedCoreGroupId"
-                            @change="handleFormMajorChange">
-                            <option :value="null">-- เลือกสาขาวิชา --</option>
-
-                            <option v-for="item in formMajors" :key="item.majorId" :value="item.majorId">
-                                {{ item.majorNameTh }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="form-group full">
-                        <label>หมวดวิชา</label>
-
-                        <select v-model="form.componentId" required :disabled="!selectedMajorId"
-                            @change="handleFormComponentChange">
-                            <option :value="0">-- เลือกหมวดวิชา --</option>
-
-                            <option v-for="item in formComponents" :key="item.componentId" :value="item.componentId">
-                                {{ item.componentTypeNameTh }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="form-group full">
-                        <label>กลุ่มวิชา</label>
-
-                        <select v-model="form.groupTypeId" required
-                            :disabled="!form.componentId || formGroupTypes.length === 0">
-                            <option :value="0">-- เลือกกลุ่มวิชา --</option>
-
-                            <option v-for="item in formGroupTypes" :key="item.groupTypeId" :value="item.groupTypeId">
-                                {{ item.groupTypeNameTh }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label>หน่วยกิตขั้นต่ำ</label>
-
-                        <input v-model.number="form.minCredits" type="number" min="0" required />
-                    </div>
-
-                    <div class="form-group">
-                        <label>ลำดับ</label>
-
-                        <input v-model.number="form.sortOrder" type="number" min="0" required />
-                    </div>
-
-                    <div class="form-actions full">
-                        <button type="button" class="ghost" @click="isFormOpen = false">
-                            ยกเลิก
-                        </button>
-
-                        <button type="submit" class="primary">
-                            บันทึก
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </section>
+  <section class="page">
+    <div class="page-header"><div><h1>กลุ่มวิชาในโครงสร้างหลักสูตร</h1><p>ผูกสาขาวิชากับกลุ่มวิชาโดยตรง</p></div><button class="primary" @click="openCreate">เพิ่มกลุ่มวิชา</button></div>
+    <div class="toolbar">
+      <select v-model.number="filterCurriculumId" @change="onFilterCurriculum"><option :value="null">ทุกหลักสูตร</option><option v-for="x in curriculums" :key="x.curriculumId" :value="x.curriculumId">{{ x.curriculumNameTh }}</option></select>
+      <select v-model.number="filterCoreGroupId" @change="onFilterCoreGroup"><option :value="null">ทุกกลุ่มแกน</option><option v-for="x in coreGroups" :key="x.coreGroupId" :value="x.coreGroupId">{{ x.coreGroupNameTh }}</option></select>
+      <select v-model.number="filterMajorId" @change="loadItems"><option :value="null">ทุกสาขา</option><option v-for="x in majors" :key="x.majorId" :value="x.majorId">{{ x.majorNameTh }}</option></select>
+      <select v-model.number="filterGroupTypeId" @change="loadItems"><option :value="null">ทุกกลุ่มวิชา</option><option v-for="x in groupTypes" :key="x.groupTypeId" :value="x.groupTypeId">{{ x.componentTypeNameTh }} / {{ x.groupTypeNameTh }}</option></select>
+    </div>
+    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <div class="table-card"><table><thead><tr><th>หลักสูตร</th><th>กลุ่มแกน</th><th>สาขา</th><th>หมวด / กลุ่มวิชา</th><th>หน่วยกิตขั้นต่ำ</th><th>ลำดับ</th><th></th></tr></thead><tbody>
+      <tr v-if="loading"><td colspan="7">กำลังโหลด...</td></tr>
+      <tr v-else-if="!items.length"><td colspan="7">ไม่พบข้อมูล</td></tr>
+      <tr v-for="x in items" :key="x.componentGroupId"><td>{{ x.curriculumNameTh }}</td><td>{{ x.coreGroupNameTh }}</td><td>{{ x.majorNameTh }}</td><td>{{ groupLabel(x.groupTypeId) }}</td><td>{{ x.minCredits }}</td><td>{{ x.sortOrder }}</td><td class="actions"><button @click="openEdit(x)">แก้ไข</button><button class="danger" @click="remove(x.componentGroupId)">ลบ</button></td></tr>
+    </tbody></table></div>
+    <div v-if="isFormOpen" class="modal-backdrop"><form class="modal" @submit.prevent="submit"><h2>{{ editingId ? 'แก้ไข' : 'เพิ่ม' }}กลุ่มวิชา</h2>
+      <label>หลักสูตร<select v-model.number="formCurriculumId" required @change="onFormCurriculum"><option :value="0">-- เลือก --</option><option v-for="x in curriculums" :key="x.curriculumId" :value="x.curriculumId">{{ x.curriculumNameTh }}</option></select></label>
+      <label>กลุ่มแกน<select v-model.number="formCoreGroupId" required @change="onFormCoreGroup"><option :value="0">-- เลือก --</option><option v-for="x in formCoreGroups" :key="x.coreGroupId" :value="x.coreGroupId">{{ x.coreGroupNameTh }}</option></select></label>
+      <label>สาขา<select v-model.number="form.majorId" required @change="form.sortOrder = nextSortOrder(form.majorId)"><option :value="0">-- เลือก --</option><option v-for="x in formMajors" :key="x.majorId" :value="x.majorId">{{ x.majorNameTh }}</option></select></label>
+      <label>กลุ่มวิชา<select v-model.number="form.groupTypeId" required><option :value="0">-- เลือก --</option><option v-for="x in groupTypes" :key="x.groupTypeId" :value="x.groupTypeId">{{ x.componentTypeNameTh }} / {{ x.groupTypeNameTh }}</option></select></label>
+      <label>หน่วยกิตขั้นต่ำ<input v-model.number="form.minCredits" type="number" min="0" required /></label><label>ลำดับ<input v-model.number="form.sortOrder" type="number" min="0" required /></label>
+      <div class="form-actions"><button type="button" @click="isFormOpen = false">ยกเลิก</button><button class="primary" type="submit">บันทึก</button></div>
+    </form></div>
+  </section>
 </template>
 
 <style scoped>
-.page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-}
-
-.page-header h1 {
-    margin: 0;
-}
-
-.page-header p {
-    margin: 6px 0 0;
-    color: #64748b;
-}
-
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.toolbar select {
-    width: 260px;
-}
-
-input,
-select,
-textarea {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 14px;
-}
-
-button {
-    padding: 9px 14px;
-    border: none;
-    border-radius: 10px;
-    background: #e2e8f0;
-    cursor: pointer;
-}
-
-button.primary,
-.primary {
-    background: #2563eb;
-    color: white;
-}
-
-button.danger {
-    background: #ef4444;
-    color: white;
-}
-
-button.ghost {
-    background: transparent;
-}
-
-.table-card {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    overflow: hidden;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-th,
-td {
-    padding: 12px 14px;
-    border-bottom: 1px solid #e2e8f0;
-    text-align: left;
-    vertical-align: top;
-}
-
-th {
-    background: #f8fafc;
-}
-
-.actions {
-    white-space: nowrap;
-    text-align: right;
-}
-
-.actions button {
-    margin-left: 6px;
-}
-
-.error {
-    color: #dc2626;
-    margin-bottom: 12px;
-}
-
-.modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-}
-
-.modal {
-    width: 100%;
-    max-width: 820px;
-    max-height: 90vh;
-    overflow: auto;
-    background: white;
-    border-radius: 18px;
-    padding: 24px;
-}
-
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 18px;
-}
-
-.modal-header h2 {
-    margin: 0;
-}
-
-.form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 6px;
-    font-weight: 600;
-}
-
-.full {
-    grid-column: span 2;
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
+.page-header,.toolbar,.form-actions{display:flex;gap:12px;justify-content:space-between;align-items:center}.toolbar{justify-content:flex-start;flex-wrap:wrap;margin:16px 0}.toolbar select{min-width:180px}select,input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px}.table-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}.actions{white-space:nowrap}button{padding:9px 14px;border:0;border-radius:8px;cursor:pointer}.primary{background:#2563eb;color:#fff}.danger{background:#ef4444;color:#fff;margin-left:6px}.error{color:#dc2626}.modal-backdrop{position:fixed;inset:0;background:#0f172a88;display:grid;place-items:center;padding:20px}.modal{width:min(680px,100%);background:#fff;border-radius:14px;padding:24px;display:grid;gap:14px}.modal label{display:grid;gap:6px}.form-actions{justify-content:flex-end}
 </style>
