@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { componentTypeService } from '@/services/componentTypeService'
+import { useAppAlert } from '@/composables/useAppAlert'
 import { useAutoFilter } from '@/composables/useAutoFilter'
 import type {
   ComponentType,
@@ -15,6 +16,8 @@ const router = useRouter()
 
 const loading = ref(false)
 const errorMessage = ref('')
+const alert = useAppAlert()
+watch(errorMessage, (message) => { if (message) alert.error(message) })
 
 const isFormOpen = ref(false)
 const editingId = ref<number | null>(null)
@@ -190,10 +193,6 @@ onMounted(() => {
       />
 
     </div>
-
-    <p v-if="errorMessage" class="error">
-      {{ errorMessage }}
-    </p>
 
     <div class="table-card">
       <table>

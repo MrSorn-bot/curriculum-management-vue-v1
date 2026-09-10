@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { majorService } from '@/services/majorService'
+import { groupTypeService } from '@/services/groupTypeService'
+import { componentGroupService } from '@/services/componentGroupService'
+import { useAppAlert } from '@/composables/useAppAlert'
+import type { Major } from '@/models/major'
+import type { GroupType } from '@/models/group-type'
+import type { CreateComponentGroupRequest } from '@/models/component-group'
+const route=useRoute(),router=useRouter(),alert=useAppAlert();const id=Number(route.params.componentGroupId)||null,saving=ref(false),majors=ref<Major[]>([]),groups=ref<GroupType[]>([])
+const form=reactive<CreateComponentGroupRequest>({majorId:Number(route.params.majorId)||Number(route.query.majorId)||0,groupTypeId:0,minCredits:0,sortOrder:1});const selectedMajor=computed(()=>majors.value.find(x=>x.majorId===form.majorId));const back=()=>router.push(form.majorId?`/majors/${form.majorId}/component-groups`:'/component-groups')
+onMounted(async()=>{try{const [m,g]=await Promise.all([majorService.getAll({pageIndex:1,pageSize:500}),groupTypeService.getAll({pageIndex:1,pageSize:500})]);majors.value=m.data.data;groups.value=g.data.data;if(id)Object.assign(form,(await componentGroupService.getById(id)).data)}catch{alert.error('ไม่สามารถโหลดข้อมูลกลุ่มวิชาได้')}})
+const save=async()=>{if(!form.majorId||!form.groupTypeId||form.minCredits<0){alert.error('กรุณาเลือกสาขา ประเภทกลุ่ม และระบุหน่วยกิตที่ถูกต้อง');return}saving.value=true;try{if(id)await componentGroupService.update(id,{...form});else await componentGroupService.create({...form});alert.success('บันทึกกลุ่มวิชาสำเร็จ');await back()}catch{alert.error('บันทึกกลุ่มวิชาไม่สำเร็จ')}finally{saving.value=false}}
+</script>
+<template><section class="page"><header><div><h1>{{id?'แก้ไขกลุ่มวิชา':'เพิ่มกลุ่มวิชา'}}</h1><p>{{selectedMajor?.majorNameTh||'กำหนดหมวดวิชาให้สาขา'}}</p></div><button @click="back">กลับ</button></header><form class="card grid" @submit.prevent="save"><label>สาขา<select v-model.number="form.majorId"><option :value="0">-- เลือกสาขา --</option><option v-for="m in majors" :key="m.majorId" :value="m.majorId">{{m.majorNameTh}}</option></select></label><label>ประเภทกลุ่ม<select v-model.number="form.groupTypeId"><option :value="0">-- เลือกประเภทกลุ่ม --</option><option v-for="g in groups" :key="g.groupTypeId" :value="g.groupTypeId">{{g.componentTypeNameTh}} / {{g.groupTypeNameTh}}</option></select></label><label>หน่วยกิตขั้นต่ำ<input v-model.number="form.minCredits" type="number" min="0"/></label><label>ลำดับ<input v-model.number="form.sortOrder" type="number" min="1"/></label><footer class="full"><button type="button" @click="back">ยกเลิก</button><button class="primary" :disabled="saving">{{saving?'กำลังบันทึก...':'บันทึก'}}</button></footer></form></section></template>
+<style scoped>.page{display:grid;gap:18px;max-width:900px}.page header,footer{display:flex;justify-content:space-between;align-items:center}.page h1,.page p{margin:0}.page p{color:#64748b}.card{padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid label{display:grid;gap:6px;font-weight:600}.full{grid-column:span 2}input,select{box-sizing:border-box;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}button{padding:9px 14px;border:0;border-radius:9px;cursor:pointer}.primary{background:#2563eb;color:#fff}</style>

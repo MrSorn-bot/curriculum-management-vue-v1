@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 
 import { CORE_GROUP_TYPES } from '@/constants/appConstants'
@@ -9,6 +9,7 @@ import { majorService } from '@/services/majorService'
 import { groupTypeService } from '@/services/groupTypeService'
 import { componentGroupService } from '@/services/componentGroupService'
 import { useAutoFilter } from '@/composables/useAutoFilter'
+import { useAppAlert } from '@/composables/useAppAlert'
 
 import type { Curriculum } from '@/models/curriculum'
 import type { Major } from '@/models/major'
@@ -31,6 +32,14 @@ const loading = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+const alert = useAppAlert()
+
+watch(errorMessage, (message) => {
+  if (message) alert.error(message)
+})
+watch(successMessage, (message) => {
+  if (message) alert.success(message)
+})
 const isFormOpen = ref(false)
 
 const editingId = ref<number | null>(null)
@@ -41,9 +50,11 @@ const filterMajorId = ref<number | null>(null)
 const filterGroupTypeId = ref<number | null>(null)
 const filterComponentTypeId = ref<number | null>(null)
 const search = ref('')
+
 const getDefaultMinCredits = (_group: GroupType) => {
   return 6
 }
+
 const sortBy = ref<'sortOrder' | 'groupTypeNameTh' | 'componentTypeNameTh' | 'minCredits'>('sortOrder')
 const sortDirection = ref<'asc' | 'desc'>('asc')
 
@@ -59,7 +70,6 @@ const form = reactive<CreateComponentGroupRequest>({
 const selectedComponentTypeId = ref<number | null>(null)
 const editComponentTypeId = ref<number | null>(null)
 const selectedGroupItems = ref<Record<number, number>>({})
-const overwriteExisting = ref(false)
 const existingForFormMajor = ref<ComponentGroup[]>([])
 
 const contextualMajorId = computed(() => {
@@ -241,18 +251,19 @@ const groupLabel = (id: number) => {
   return group ? `${group.componentTypeNameTh} / ${group.groupTypeNameTh}` : `ID: ${id}`
 }
 
-const coreGroupLabel = (value: number) => {
-  return CORE_GROUP_TYPES.find((item) => item.value === value)?.label ?? `ไม่ทราบประเภท (${value})`
-}
-
 const clearCreateState = () => {
   selectedComponentTypeId.value = componentTypes.value[0]?.componentTypeId ?? null
   selectedGroupItems.value = {}
-  overwriteExisting.value = false
   existingForFormMajor.value = []
 }
 
 const openCreate = async () => {
+  await router.push({
+    path: '/component-groups/create',
+    query: { majorId: contextualMajorId.value ?? filterMajorId.value ?? undefined },
+  })
+  return
+
   editingId.value = null
   errorMessage.value = ''
   successMessage.value = ''
@@ -270,19 +281,21 @@ const openCreate = async () => {
   })
 
   if (contextualMajorId.value) {
-    await loadExistingForMajor(contextualMajorId.value)
+    await loadExistingForMajor(contextualMajorId.value!)
   }
 
   isFormOpen.value = true
 }
 
 const openEdit = async (item: ComponentGroup) => {
+  await router.push(`/component-groups/${item.componentGroupId}/edit`)
+  return
+
   editingId.value = item.componentGroupId
   errorMessage.value = ''
   successMessage.value = ''
 
   selectedGroupItems.value = {}
-  overwriteExisting.value = false
 
   formCurriculumId.value = item.curriculumId
   await loadMajors(item.curriculumId, null, formMajors)
@@ -420,13 +433,13 @@ const submitCreateMany = async () => {
 
   let createdCount = 0
   let updatedCount = 0
-  let skippedCount = 0
   const errors: string[] = []
 
   try {
     await loadExistingForMajor(form.majorId)
 
     const existingMap = new Map<number, ComponentGroup>()
+
     for (const item of existingForFormMajor.value) {
       existingMap.set(item.groupTypeId, item)
     }
@@ -436,19 +449,15 @@ const submitCreateMany = async () => {
     for (const selected of selectedEntries) {
       const existing = existingMap.get(selected.groupTypeId)
 
-      if (existing && !overwriteExisting.value) {
-        skippedCount += 1
-        continue
-      }
-
       try {
-        if (existing && overwriteExisting.value) {
+        if (existing) {
           await componentGroupService.update(existing.componentGroupId, {
             majorId: existing.majorId,
             groupTypeId: existing.groupTypeId,
             minCredits: selected.minCredits,
             sortOrder: existing.sortOrder,
           })
+
           updatedCount += 1
         } else {
           await componentGroupService.create({
@@ -457,6 +466,7 @@ const submitCreateMany = async () => {
             minCredits: selected.minCredits,
             sortOrder: nextOrder,
           })
+
           createdCount += 1
           nextOrder += 1
         }
@@ -471,7 +481,6 @@ const submitCreateMany = async () => {
     const messages = [
       `สร้างใหม่ ${createdCount} รายการ`,
       `อัปเดต ${updatedCount} รายการ`,
-      `ข้าม ${skippedCount} รายการ`,
     ]
 
     if (errors.length) {
@@ -632,9 +641,6 @@ onMounted(async () => {
       <button type="button" @click="clearFilters">ล้างตัวกรอง</button>
     </div>
 
-    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-    <p v-if="successMessage" class="success">{{ successMessage }}</p>
-
     <div class="table-card">
       <table>
         <thead>
@@ -791,11 +797,6 @@ onMounted(async () => {
             </button>
           </div>
 
-          <label class="overwrite-box">
-            <input v-model="overwriteExisting" type="checkbox" />
-            <span>อัปเดตหน่วยกิตขั้นต่ำของกลุ่มที่มีอยู่แล้ว</span>
-          </label>
-
           <div v-if="!selectedComponentTypeId" class="empty-box">
             กรุณาเลือกหมวดวิชาก่อน
           </div>
@@ -815,7 +816,7 @@ onMounted(async () => {
                 <span>
                   <strong>{{ group.groupTypeNameTh }}</strong>
                   <small v-if="existingGroupTypeIds.has(group.groupTypeId)" class="existing-label">
-                    มีอยู่แล้ว *
+                    มีอยู่แล้ว จะอัปเดต *
                   </small>
                 </span>
               </label>
@@ -1000,22 +1001,6 @@ button:disabled {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.overwrite-box {
-  display: flex !important;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #f8fafc;
-  font-weight: 600;
-}
-
-.overwrite-box input {
-  width: auto;
-  margin: 0;
 }
 
 .empty-box {

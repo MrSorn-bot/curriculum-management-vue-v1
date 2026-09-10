@@ -1,32 +1,45 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
 import { CORE_GROUP_TYPES } from '@/constants/appConstants'
 import { curriculumService } from '@/services/curriculumService'
 import { majorService } from '@/services/majorService'
 import { useAutoFilter } from '@/composables/useAutoFilter'
-import ComponentGroupAssignModal from '@/components/ComponentGroupAssignModal.vue'
+import { useAppAlert } from '@/composables/useAppAlert'
+
 import type { Curriculum } from '@/models/curriculum'
 import type { CreateMajorRequest, Major } from '@/models/major'
 
 const curriculums = ref<Curriculum[]>([])
 const majors = ref<Major[]>([])
 const allMajors = ref<Major[]>([])
+
 const loading = ref(false)
 const errorMessage = ref('')
+const alert = useAppAlert()
+
+watch(errorMessage, (message) => {
+  if (message) alert.error(message)
+})
 const isFormOpen = ref(false)
+
 const editingId = ref<number | null>(null)
-const assigningMajor = ref<Major | null>(null)
+
 const search = ref('')
 const filterCurriculumId = ref<number | null>(null)
 const filterCoreGroupType = ref<number | null>(null)
+
 const route = useRoute()
 const router = useRouter()
+
 const contextualCurriculumId = computed(() => {
   const value = Number(route.params.curriculumId)
   return Number.isInteger(value) && value > 0 ? value : null
 })
+
 const isContextual = computed(() => contextualCurriculumId.value !== null)
+
 const contextCurriculum = computed(() =>
   curriculums.value.find((item) => item.curriculumId === contextualCurriculumId.value),
 )
@@ -49,19 +62,30 @@ const coreGroupLabel = (value: number) =>
 
 const nextSortOrder = computed(() => {
   const values = allMajors.value
-    .filter((item) => item.curriculumId === form.curriculumId && item.coreGroupType === form.coreGroupType && item.majorId !== editingId.value)
+    .filter(
+      (item) =>
+        item.curriculumId === form.curriculumId &&
+        item.coreGroupType === form.coreGroupType &&
+        item.majorId !== editingId.value,
+    )
     .map((item) => item.sortOrder)
+
   return values.length ? Math.max(...values) + 1 : 1
 })
 
 const loadAllMajors = async () => {
-  const response = await majorService.getAll({ pageIndex: 1, pageSize: 100 })
+  const response = await majorService.getAll({
+    pageIndex: 1,
+    pageSize: 100,
+  })
+
   allMajors.value = response.data.data
 }
 
 const loadMajors = async () => {
   loading.value = true
   errorMessage.value = ''
+
   try {
     const response = await majorService.getAll({
       search: search.value || null,
@@ -70,6 +94,7 @@ const loadMajors = async () => {
       pageIndex: 1,
       pageSize: 100,
     })
+
     majors.value = response.data.data
   } catch {
     errorMessage.value = 'โหลดข้อมูลสาขาวิชาไม่สำเร็จ'
@@ -80,40 +105,85 @@ const loadMajors = async () => {
 
 const resetForm = () => {
   editingId.value = null
+
   Object.assign(form, {
     curriculumId: contextualCurriculumId.value ?? filterCurriculumId.value ?? 0,
     coreGroupType: filterCoreGroupType.value ?? 0,
-    majorNameTh: '', majorNameEn: null, description: null, careerDescription: null,
-    minTotalCredits: 0, status: 'ACTIVE', sortOrder: 1, addGeneralEducationGroups: true,
+    majorNameTh: '',
+    majorNameEn: null,
+    description: null,
+    careerDescription: null,
+    minTotalCredits: 0,
+    status: 'ACTIVE',
+    sortOrder: 1,
+    addGeneralEducationGroups: true,
   })
+
   form.sortOrder = nextSortOrder.value
 }
 
 const openEditForm = (item: Major) => {
+  void router.push(`/majors/${item.majorId}/edit`)
+  return
   editingId.value = item.majorId
+
   Object.assign(form, {
-    curriculumId: item.curriculumId, coreGroupType: item.coreGroupType,
-    majorNameTh: item.majorNameTh, majorNameEn: item.majorNameEn,
-    description: item.description, careerDescription: item.careerDescription,
-    minTotalCredits: item.minTotalCredits, status: item.status, sortOrder: item.sortOrder,
+    curriculumId: item.curriculumId,
+    coreGroupType: item.coreGroupType,
+    majorNameTh: item.majorNameTh,
+    majorNameEn: item.majorNameEn,
+    description: item.description,
+    careerDescription: item.careerDescription,
+    minTotalCredits: item.minTotalCredits,
+    status: item.status,
+    sortOrder: item.sortOrder,
     addGeneralEducationGroups: false,
   })
+
   isFormOpen.value = true
 }
 
 const submitForm = async () => {
-  if (contextualCurriculumId.value !== null) form.curriculumId = contextualCurriculumId.value
-  if (form.curriculumId <= 0) { errorMessage.value = 'กรุณาเลือกหลักสูตร'; return }
-  if (form.coreGroupType < 0 || form.coreGroupType > 2) { errorMessage.value = 'กรุณาเลือกประเภทกลุ่มแกน'; return }
+  if (contextualCurriculumId.value !== null) {
+    form.curriculumId = contextualCurriculumId.value
+  }
+
+  if (form.curriculumId <= 0) {
+    errorMessage.value = 'กรุณาเลือกหลักสูตร'
+    return
+  }
+
+  if (form.coreGroupType < 0 || form.coreGroupType > 2) {
+    errorMessage.value = 'กรุณาเลือกประเภทกลุ่มแกน'
+    return
+  }
+
   try {
     await loadAllMajors()
-    if (allMajors.value.some((item) => item.curriculumId === form.curriculumId && item.coreGroupType === form.coreGroupType && item.sortOrder === form.sortOrder && item.majorId !== editingId.value)) {
-      errorMessage.value = 'ลำดับนี้ถูกใช้งานแล้วในหลักสูตรและกลุ่มแกนเดียวกัน'; return
+
+    const isDuplicateSortOrder = allMajors.value.some(
+      (item) =>
+        item.curriculumId === form.curriculumId &&
+        item.coreGroupType === form.coreGroupType &&
+        item.sortOrder === form.sortOrder &&
+        item.majorId !== editingId.value,
+    )
+
+    if (isDuplicateSortOrder) {
+      errorMessage.value = 'ลำดับนี้ถูกใช้งานแล้วในหลักสูตรและกลุ่มแกนเดียวกัน'
+      return
     }
-    if (editingId.value) await majorService.update(editingId.value, { ...form })
-    else await majorService.create({ ...form })
+
+    if (editingId.value) {
+      await majorService.update(editingId.value, { ...form })
+    } else {
+      await majorService.create({ ...form })
+    }
+
     isFormOpen.value = false
-    await loadAllMajors(); await loadMajors()
+
+    await loadAllMajors()
+    await loadMajors()
   } catch {
     errorMessage.value = 'บันทึกข้อมูลไม่สำเร็จ'
   }
@@ -121,49 +191,88 @@ const submitForm = async () => {
 
 const remove = async (id: number) => {
   if (!confirm('ต้องการลบสาขาวิชานี้หรือไม่?')) return
-  try { await majorService.remove(id); await loadAllMajors(); await loadMajors() }
-  catch { errorMessage.value = 'ลบข้อมูลไม่สำเร็จ อาจมีข้อมูลอื่นใช้งานสาขานี้อยู่' }
+
+  try {
+    await majorService.remove(id)
+    await loadAllMajors()
+    await loadMajors()
+  } catch {
+    errorMessage.value = 'ลบข้อมูลไม่สำเร็จ อาจมีข้อมูลอื่นใช้งานสาขานี้อยู่'
+  }
 }
 
-const manageGroups = (majorId: number) => router.push(`/majors/${majorId}/component-groups`)
-const assignGroups = (major: Major) => { assigningMajor.value = major }
+const manageGroups = (majorId: number) => {
+  router.push(`/majors/${majorId}/component-groups`)
+}
 
 useAutoFilter(search, loadMajors)
+
 onMounted(async () => {
-  curriculums.value = (await curriculumService.getAll({ pageIndex: 1, pageSize: 100 })).data.data
-  if (contextualCurriculumId.value !== null) filterCurriculumId.value = contextualCurriculumId.value
-  await loadAllMajors(); await loadMajors()
+  curriculums.value = (
+    await curriculumService.getAll({
+      pageIndex: 1,
+      pageSize: 100,
+    })
+  ).data.data
+
+  if (contextualCurriculumId.value !== null) {
+    filterCurriculumId.value = contextualCurriculumId.value
+  }
+
+  await loadAllMajors()
+  await loadMajors()
 })
 </script>
 
 <template>
   <section class="page">
     <nav v-if="isContextual" class="breadcrumb">
-      <RouterLink to="/curriculums">หลักสูตร</RouterLink><span>›</span><span>สาขาวิชา</span>
+      <RouterLink to="/curriculums">หลักสูตร</RouterLink>
+      <span>›</span>
+      <span>สาขาวิชา</span>
     </nav>
+
     <div class="page-header">
       <div>
-        <h1>{{ isContextual ? `สาขาวิชาในหลักสูตร: ${contextCurriculum?.curriculumNameTh ?? ''}` : 'จัดการสาขาวิชา' }}
+        <h1>
+          {{
+            isContextual
+              ? `สาขาวิชาในหลักสูตร: ${contextCurriculum?.curriculumNameTh ?? ''}`
+              : 'จัดการสาขาวิชา'
+          }}
         </h1>
         <p>สาขาวิชาเชื่อมกับหลักสูตรโดยตรง</p>
       </div>
-      <div class="header-actions"><button v-if="isContextual"
-          @click="router.push('/curriculums')">กลับไปหน้าหลักสูตร</button><button class="primary"
-          @click="resetForm(); isFormOpen = true">เพิ่มสาขาวิชา</button></div>
+
+      <div class="header-actions">
+        <button v-if="isContextual" type="button" @click="router.push('/curriculums')">
+          กลับไปหน้าหลักสูตร
+        </button>
+
+        <button class="primary" type="button" @click="router.push({ path: '/majors/create', query: { curriculumId: contextualCurriculumId ?? filterCurriculumId ?? undefined } })">
+          เพิ่มสาขาวิชา
+        </button>
+      </div>
     </div>
+
     <div class="toolbar filter-toolbar">
       <select v-if="!isContextual" v-model.number="filterCurriculumId" @change="loadMajors">
         <option :value="null">ทุกหลักสูตร</option>
-        <option v-for="item in curriculums" :key="item.curriculumId" :value="item.curriculumId">{{ item.curriculumNameTh
-          }}</option>
+        <option v-for="item in curriculums" :key="item.curriculumId" :value="item.curriculumId">
+          {{ item.curriculumNameTh }}
+        </option>
       </select>
+
       <select v-model.number="filterCoreGroupType" @change="loadMajors">
         <option :value="null">ทุกกลุ่มแกน</option>
-        <option v-for="item in CORE_GROUP_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
+        <option v-for="item in CORE_GROUP_TYPES" :key="item.value" :value="item.value">
+          {{ item.label }}
+        </option>
       </select>
+
       <input v-model="search" placeholder="ค้นหาชื่อสาขาวิชา" @keyup.enter="loadMajors" />
     </div>
-    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+
     <div class="table-card">
       <table>
         <thead>
@@ -178,13 +287,16 @@ onMounted(async () => {
             <th></th>
           </tr>
         </thead>
+
         <tbody>
           <tr v-if="loading">
             <td :colspan="isContextual ? 7 : 8">กำลังโหลดข้อมูล...</td>
           </tr>
+
           <tr v-else-if="!majors.length">
             <td :colspan="isContextual ? 7 : 8">ไม่พบข้อมูล</td>
           </tr>
+
           <tr v-for="item in majors" :key="item.majorId">
             <td v-if="!isContextual">{{ item.curriculumNameTh }}</td>
             <td>{{ coreGroupLabel(item.coreGroupType) }}</td>
@@ -193,54 +305,94 @@ onMounted(async () => {
             <td>{{ item.minTotalCredits }}</td>
             <td>{{ item.sortOrder }}</td>
             <td>{{ item.status }}</td>
-            <td class="actions"><button class="primary" @click="assignGroups(item)">จัดหมวดวิชา</button><button
-                @click="manageGroups(item.majorId)">จัดการกลุ่ม</button><button
-                @click="openEditForm(item)">แก้ไข</button><button class="danger"
-                @click="remove(item.majorId)">ลบ</button></td>
+            <td class="actions">
+              <button class="primary" type="button" @click="manageGroups(item.majorId)">จัดการกลุ่ม</button>
+              <button type="button" @click="openEditForm(item)">แก้ไข</button>
+              <button class="danger" type="button" @click="remove(item.majorId)">ลบ</button>
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <ComponentGroupAssignModal :open="!!assigningMajor" :major="assigningMajor" @close="assigningMajor = null" />
+
     <div v-if="isFormOpen" class="modal-backdrop">
       <form class="modal form-grid" @submit.prevent="submitForm">
         <h2 class="full">{{ editingId ? 'แก้ไข' : 'เพิ่ม' }}สาขาวิชา</h2>
-        <label v-if="!isContextual" class="full">หลักสูตร<select v-model.number="form.curriculumId" required
-            @change="form.sortOrder = nextSortOrder">
+
+        <label v-if="!isContextual" class="full">
+          หลักสูตร
+          <select v-model.number="form.curriculumId" required @change="form.sortOrder = nextSortOrder">
             <option :value="0">-- เลือก --</option>
-            <option v-for="item in curriculums" :key="item.curriculumId" :value="item.curriculumId">{{
-              item.curriculumNameTh }}</option>
-          </select></label>
-        <p v-else class="full context-note">หลักสูตร: {{ contextCurriculum?.curriculumNameTh }}</p>
-        <label class="full">กลุ่มแกน<select v-model.number="form.coreGroupType" required
-            @change="form.sortOrder = nextSortOrder">
-            <option v-for="item in CORE_GROUP_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
-          </select></label>
-        <label class="full">ชื่อสาขาวิชาภาษาไทย<input v-model="form.majorNameTh" required /></label><label
-          class="full">ชื่อสาขาวิชาภาษาอังกฤษ<input v-model="form.majorNameEn" /></label>
-        <label>หน่วยกิตขั้นต่ำ<input v-model.number="form.minTotalCredits" type="number" min="0"
-            required /></label><label>ลำดับ<input v-model.number="form.sortOrder" type="number" min="0"
-            required /></label>
-<div class="status-auto-row full">
-  <label class="status-field">
-    สถานะ
-    <select v-model="form.status">
-      <option>ACTIVE</option>
-      <option>INACTIVE</option>
-    </select>
-  </label>
+            <option v-for="item in curriculums" :key="item.curriculumId" :value="item.curriculumId">
+              {{ item.curriculumNameTh }}
+            </option>
+          </select>
+        </label>
 
-  <label v-if="!editingId" class="auto-ge-box">
-    <input v-model="form.addGeneralEducationGroups" type="checkbox" />
-    <span>เพิ่มหมวดวิชาศึกษาทั่วไปให้อัตโนมัติ</span>
-  </label>
+        <p v-else class="full context-note">
+          หลักสูตร: {{ contextCurriculum?.curriculumNameTh }}
+        </p>
 
-  <div v-else></div>
-</div>
-        <label class="full">รายละเอียด<textarea v-model="form.description" rows="3" /></label><label
-          class="full">คำอธิบายอาชีพ<textarea v-model="form.careerDescription" rows="4" /></label>
-        <div class="form-actions full"><button type="button" @click="isFormOpen = false">ยกเลิก</button><button
-            class="primary">บันทึก</button></div>
+        <label class="full">
+          กลุ่มแกน
+          <select v-model.number="form.coreGroupType" required @change="form.sortOrder = nextSortOrder">
+            <option v-for="item in CORE_GROUP_TYPES" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+        </label>
+
+        <label class="full">
+          ชื่อสาขาวิชาภาษาไทย
+          <input v-model="form.majorNameTh" required />
+        </label>
+
+        <label class="full">
+          ชื่อสาขาวิชาภาษาอังกฤษ
+          <input v-model="form.majorNameEn" />
+        </label>
+
+        <label>
+          หน่วยกิตขั้นต่ำ
+          <input v-model.number="form.minTotalCredits" type="number" min="0" required />
+        </label>
+
+        <label>
+          ลำดับ
+          <input v-model.number="form.sortOrder" type="number" min="0" required />
+        </label>
+
+        <div class="status-auto-row full">
+          <label class="status-field">
+            สถานะ
+            <select v-model="form.status">
+              <option>ACTIVE</option>
+              <option>INACTIVE</option>
+            </select>
+          </label>
+
+          <label v-if="!editingId" class="auto-ge-box">
+            <input v-model="form.addGeneralEducationGroups" type="checkbox" />
+            <span>เพิ่มหมวดวิชาศึกษาทั่วไปให้อัตโนมัติ</span>
+          </label>
+
+          <div v-else></div>
+        </div>
+
+        <label class="full">
+          รายละเอียด
+          <textarea v-model="form.description" rows="3" />
+        </label>
+
+        <label class="full">
+          คำอธิบายอาชีพ
+          <textarea v-model="form.careerDescription" rows="4" />
+        </label>
+
+        <div class="form-actions full">
+          <button type="button" @click="isFormOpen = false">ยกเลิก</button>
+          <button class="primary">บันทึก</button>
+        </div>
       </form>
     </div>
   </section>
@@ -254,18 +406,18 @@ onMounted(async () => {
   display: flex;
   gap: 12px;
   justify-content: space-between;
-  align-items: center
+  align-items: center;
 }
 
 .toolbar {
   justify-content: flex-start;
   flex-wrap: wrap;
-  margin: 16px 0
+  margin: 16px 0;
 }
 
 .toolbar select,
 .toolbar input {
-  min-width: 220px
+  min-width: 220px;
 }
 
 input,
@@ -274,56 +426,56 @@ textarea {
   width: 100%;
   padding: 10px;
   border: 1px solid #cbd5e1;
-  border-radius: 10px
+  border-radius: 10px;
 }
 
 button {
   padding: 9px 14px;
   border: 0;
   border-radius: 10px;
-  cursor: pointer
+  cursor: pointer;
 }
 
 .primary {
   background: #2563eb;
-  color: #fff
+  color: #fff;
 }
 
 .danger {
   background: #ef4444;
   color: #fff;
-  margin-left: 6px
+  margin-left: 6px;
 }
 
 .table-card {
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  overflow: auto
+  overflow: auto;
 }
 
 table {
   width: 100%;
-  border-collapse: collapse
+  border-collapse: collapse;
 }
 
 th,
 td {
   padding: 12px 14px;
   border-bottom: 1px solid #e2e8f0;
-  text-align: left
+  text-align: left;
 }
 
 .actions {
-  white-space: nowrap
+  white-space: nowrap;
 }
 
 .actions button {
-  margin-left: 6px
+  margin-left: 6px;
 }
 
 .error {
-  color: #dc2626
+  color: #dc2626;
 }
 
 .modal-backdrop {
@@ -332,7 +484,7 @@ td {
   background: #0f172a88;
   display: grid;
   place-items: center;
-  padding: 24px
+  padding: 24px;
 }
 
 .modal {
@@ -341,41 +493,42 @@ td {
   overflow: auto;
   background: #fff;
   border-radius: 18px;
-  padding: 24px
+  padding: 24px;
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px
+  gap: 14px;
 }
 
 .form-grid label {
   display: grid;
-  gap: 6px
+  gap: 6px;
 }
 
 .full {
-  grid-column: span 2
+  grid-column: span 2;
 }
 
 .breadcrumb {
   display: flex;
   gap: 8px;
   margin-bottom: 14px;
-  color: #64748b
+  color: #64748b;
 }
 
 .breadcrumb a {
   color: #2563eb;
-  text-decoration: none
+  text-decoration: none;
 }
 
 .context-note {
   padding: 10px;
   background: #eff6ff;
-  border-radius: 10px
+  border-radius: 10px;
 }
+
 .status-auto-row {
   grid-column: span 2;
   display: grid;

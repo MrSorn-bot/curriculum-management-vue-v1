@@ -40,3 +40,4 @@ textarea {
 .filter-toolbar select { flex:1 1 160px; }
 .filter-toolbar input, .filter-toolbar select { min-height:40px; padding:9px 10px; border:1px solid #cbd5e1; border-radius:9px; background:#fff; }
 .filter-actions { display:flex; gap:8px; }
+ .app-layout-form .page{min-height:100vh;box-sizing:border-box;width:min(1180px,100%);margin:0 auto;padding:32px;background:#f1f5f9}.app-layout-form .card{box-shadow:0 1px 2px #0f172a12}

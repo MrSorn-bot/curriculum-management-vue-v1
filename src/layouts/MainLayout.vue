@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
+const hideSidebar = computed(() => route.meta.hideSidebar === true)
 
 const displayName = computed(() => {
   return authStore.user?.fullName || authStore.user?.userName || 'ผู้ใช้งาน'
@@ -26,8 +28,8 @@ const logout = async () => {
 </script>
 
 <template>
-  <div class="app-layout">
-    <aside class="app-sidebar">
+  <div class="app-layout" :class="{ 'app-layout-form': hideSidebar }">
+    <aside v-if="!hideSidebar" class="app-sidebar">
       <div class="brand">
         <h1>Curriculum</h1>
         <p>Course System</p>
@@ -50,16 +52,15 @@ const logout = async () => {
           <div class="nav-section">ข้อมูลตั้งต้น</div>
           <RouterLink to="/component-types"><span class="nav-icon">◇</span>หมวดวิชา</RouterLink>
 
-          <div class="nav-section">การเทียบโอน</div>
-          <RouterLink to="/curriculum-transfers"><span class="nav-icon">⇄</span>เทียบโอนหลักสูตร</RouterLink>
-          <RouterLink to="/course-transfers"><span class="nav-icon">↔</span>เทียบโอนรายวิชา</RouterLink>
+          <div class="nav-section">การเทียบ</div>
+          <RouterLink to="/curriculum-transfers"><span class="nav-icon">⇄</span>เทียบสาขาเก่า-ใหม่</RouterLink>
           <RouterLink to="/short-course-transfers"><span class="nav-icon">↪</span>เทียบโอนระยะสั้น</RouterLink>
         </template>
       </nav>
     </aside>
 
     <main class="app-main">
-      <header class="app-header">
+      <header v-if="!hideSidebar" class="app-header">
         <div class="workspace-title">
           <strong>ระบบบริหารหลักสูตรและรายวิชา</strong>
           <span>Curriculum &amp; Course Management</span>
@@ -178,6 +179,9 @@ const logout = async () => {
   min-height: 100vh;
   background: #f1f5f9;
 }
+
+.app-layout-form .app-main { width: 100%; }
+.app-layout-form .app-content { max-width: none; padding: 0; }
 
 .app-header {
   width: 100%;

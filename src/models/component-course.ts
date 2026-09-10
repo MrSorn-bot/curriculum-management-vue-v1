@@ -15,7 +15,6 @@ export interface ComponentCourse {
 
   ownerMajorId: number | null
   ownerMajorNameTh: string | null
-  externalOwnerName: string | null
 
   courseStatus: EntityStatus | string
   courseType: 0 | 1
@@ -55,7 +54,6 @@ export interface ComponentCourseQueryParams extends BaseQueryParams {
   componentGroupId?: number | null
   courseId?: number | null
   ownerMajorId?: number | null
-  externalOwnerName?: string | null
   credit?: number | null
   status?: EntityStatus | string | null
   courseType?: 0 | 1 | null

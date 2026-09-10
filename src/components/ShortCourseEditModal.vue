@@ -23,7 +23,6 @@ const error = ref('')
 const majors = ref<Major[]>([])
 const form = reactive<CreateCourseRequest>({
   ownerMajorId: null,
-  externalOwnerName: null,
   courseCode: null,
   courseNameTh: '',
   courseNameEn: null,
@@ -50,7 +49,6 @@ const apiError = (reason: unknown, fallback: string) =>
 const resetForm = () => {
   Object.assign(form, {
     ownerMajorId: null,
-    externalOwnerName: null,
     courseCode: null,
     courseNameTh: '',
     courseNameEn: null,
@@ -81,7 +79,6 @@ const loadCourse = async () => {
     }
     Object.assign(form, {
       ownerMajorId: data.ownerMajorId,
-      externalOwnerName: data.externalOwnerName,
       courseCode: isPlaceholderShortCourseCode(data.courseCode) ? null : data.courseCode,
       courseNameTh: data.courseNameTh,
       courseNameEn: data.courseNameEn,
@@ -125,10 +122,6 @@ const save = async () => {
     error.value = 'กรุณากรอกชื่อหลักสูตร/รายวิชาระยะสั้นภาษาไทย'
     return
   }
-  if (form.ownerMajorId === null && !form.externalOwnerName?.trim()) {
-    error.value = 'กรุณาเลือกสาขาเจ้าของ หรือระบุหน่วยงานเจ้าของ'
-    return
-  }
   if (isPlaceholderShortCourseCode(courseCode)) {
     error.value = 'ห้ามใช้เลข 0, 1 หรือ 2 เป็นเลขอ้างอิงชั่วคราว'
     return
@@ -144,7 +137,6 @@ const save = async () => {
   try {
     const payload: CreateCourseRequest | UpdateCourseRequest = {
       ownerMajorId: form.ownerMajorId,
-      externalOwnerName: form.ownerMajorId === null ? form.externalOwnerName?.trim() || null : null,
       courseCode,
       courseNameTh: form.courseNameTh.trim(),
       courseNameEn: form.courseNameEn?.trim() || null,
@@ -191,9 +183,6 @@ const save = async () => {
                 {{ major.majorNameTh }}
               </option>
             </select>
-          </label>
-          <label v-if="form.ownerMajorId === null" class="full">หน่วยงานเจ้าของ
-            <input v-model="form.externalOwnerName" placeholder="ระบุเมื่อไม่มีสาขาเจ้าของในระบบ" required />
           </label>
           <label class="full">ชื่อหลักสูตร/รายวิชาระยะสั้นภาษาไทย
             <input v-model="form.courseNameTh" required />

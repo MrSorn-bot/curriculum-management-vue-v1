@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { courseService } from '@/services/courseService'
 import { useAutoFilter } from '@/composables/useAutoFilter'
+import { useAppAlert } from '@/composables/useAppAlert'
 import { majorService } from '@/services/majorService'
 import { courseReference, isPlaceholderShortCourseCode } from '@/utils/courseDisplay'
 
@@ -21,6 +22,11 @@ const majors = ref<Major[]>([])
 
 const loading = ref(false)
 const errorMessage = ref('')
+const alert = useAppAlert()
+
+watch(errorMessage, (message) => {
+  if (message) alert.error(message)
+})
 
 const isFormOpen = ref(false)
 const editingId = ref<number | null>(null)
@@ -37,7 +43,6 @@ const courseTypeOptions = [
 
 const form = reactive<CreateCourseRequest>({
   ownerMajorId: null,
-  externalOwnerName: null,
 
   courseCode: '',
   courseNameTh: '',
@@ -90,7 +95,6 @@ const resetForm = () => {
   editingId.value = null
 
   form.ownerMajorId = filterOwnerMajorId.value
-  form.externalOwnerName = null
 
   form.courseCode = ''
   form.courseNameTh = ''
@@ -109,35 +113,22 @@ const resetForm = () => {
 }
 
 const openCreateForm = () => {
-  resetForm()
-  isFormOpen.value = true
+  void router.push('/courses/create')
 }
 
 const openFormFromQuery = async () => {
-  const requestedCourseType = route.query.courseType === '1' ? 1 : 0
-
   if (route.query.create === 'true') {
-    resetForm()
-    form.courseType = requestedCourseType
-    filterCourseType.value = requestedCourseType
-    isFormOpen.value = true
+    await router.replace({
+      path: '/courses/create',
+      query: route.query.courseType === '1' ? { courseType: '1' } : undefined,
+    })
     return
   }
 
   const editCourseId = Number(route.query.editCourseId)
   if (!Number.isInteger(editCourseId) || editCourseId <= 0) return
 
-  try {
-    const course = (await courseService.getById(editCourseId)).data
-    if (route.query.courseType === '1' && course.courseType !== 1) {
-      errorMessage.value = 'รายการที่เลือกไม่ใช่หลักสูตร/รายวิชาระยะสั้น'
-      return
-    }
-    filterCourseType.value = course.courseType
-    openEditForm(course)
-  } catch {
-    errorMessage.value = 'ไม่พบรายวิชาหรือหลักสูตรที่ต้องการแก้ไข'
-  }
+  await router.replace(`/courses/${editCourseId}/edit`)
 }
 
 const getSafeReturnPath = () => {
@@ -151,10 +142,13 @@ const getSafeReturnPath = () => {
 }
 
 const openEditForm = (item: Course) => {
+  if (!route.query.create && !route.query.editCourseId) {
+    void router.push(`/courses/${item.courseId}/edit`)
+    return
+  }
   editingId.value = item.courseId
 
   form.ownerMajorId = item.ownerMajorId
-  form.externalOwnerName = item.externalOwnerName
 
   form.courseCode = item.courseType === 1 && isPlaceholderShortCourseCode(item.courseCode)
     ? null
@@ -176,12 +170,6 @@ const openEditForm = (item: Course) => {
   isFormOpen.value = true
 }
 
-const handleOwnerMajorChange = () => {
-  if (form.ownerMajorId !== null) {
-    form.externalOwnerName = null
-  }
-}
-
 const getOwnerName = (item: Course) => {
   if (item.ownerMajorId !== null) {
     if (item.ownerMajorNameTh) {
@@ -195,7 +183,7 @@ const getOwnerName = (item: Course) => {
     return major?.majorNameTh ?? `ID: ${item.ownerMajorId}`
   }
 
-  return item.externalOwnerName || 'หน่วยงานภายนอก'
+  return '-'
 }
 
 const getCourseTypeLabel = (value: 0 | 1) => {
@@ -206,15 +194,6 @@ const getCourseTypeLabel = (value: 0 | 1) => {
 
 const validateForm = () => {
   const normalizedCourseCode = form.courseCode?.trim() || null
-  if (
-    form.ownerMajorId === null &&
-    !form.externalOwnerName?.trim()
-  ) {
-    errorMessage.value =
-      'กรุณาระบุชื่อหน่วยงานเจ้าของรายวิชา กรณีไม่มีสาขาเจ้าของในระบบ'
-    return false
-  }
-
   if (form.courseType === 0 && !normalizedCourseCode) {
     errorMessage.value = 'กรุณากรอกรหัสรายวิชา'
     return false
@@ -249,11 +228,6 @@ const validateForm = () => {
 const buildPayload = (): CreateCourseRequest | UpdateCourseRequest => {
   return {
     ownerMajorId: form.ownerMajorId,
-
-    externalOwnerName:
-      form.ownerMajorId === null
-        ? form.externalOwnerName?.trim() || null
-        : null,
 
     courseCode: form.courseCode?.trim() || null,
     courseNameTh: form.courseNameTh.trim(),
@@ -368,7 +342,7 @@ onMounted(async () => {
       <input
         v-model="search"
         type="text"
-        placeholder="ค้นหารหัสวิชา / ชื่อรายวิชา / หน่วยงานเจ้าของ"
+        placeholder="ค้นหารหัสวิชา / ชื่อรายวิชา"
         @keyup.enter="loadCourses"
       />
 
@@ -376,10 +350,6 @@ onMounted(async () => {
         ค้นหา
       </button>
     </div>
-
-    <p v-if="errorMessage" class="error">
-      {{ errorMessage }}
-    </p>
 
     <div class="table-card">
       <table>
@@ -464,12 +434,9 @@ onMounted(async () => {
           <div class="form-group full">
             <label>เจ้าของรายวิชา</label>
 
-            <select
-              v-model="form.ownerMajorId"
-              @change="handleOwnerMajorChange"
-            >
+            <select v-model="form.ownerMajorId">
               <option :value="null">
-                ไม่มีสาขาเจ้าของในระบบ / หน่วยงานภายนอก
+                ไม่ระบุสาขาเจ้าของ
               </option>
 
               <option
@@ -480,19 +447,6 @@ onMounted(async () => {
                 {{ item.majorNameTh }}
               </option>
             </select>
-          </div>
-
-          <div
-            v-if="form.ownerMajorId === null"
-            class="form-group full"
-          >
-            <label>ชื่อหน่วยงานเจ้าของรายวิชา</label>
-
-            <input
-              v-model="form.externalOwnerName"
-              required
-              placeholder="เช่น คณะมนุษยศาสตร์และสังคมศาสตร์, หมวดวิชาศึกษาทั่วไป"
-            />
           </div>
 
           <div class="form-group">

@@ -5,7 +5,6 @@ export interface Course {
 
   ownerMajorId: number | null
   ownerMajorNameTh: string | null
-  externalOwnerName: string | null
 
   courseCode: string | null
   courseNameTh: string
@@ -25,7 +24,6 @@ export interface Course {
 
 export interface CreateCourseRequest {
   ownerMajorId: number | null
-  externalOwnerName: string | null
 
   courseCode: string | null
   courseNameTh: string
@@ -45,7 +43,6 @@ export interface CreateCourseRequest {
 
 export interface UpdateCourseRequest {
   ownerMajorId: number | null
-  externalOwnerName: string | null
 
   courseCode: string | null
   courseNameTh: string

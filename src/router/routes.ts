@@ -49,12 +49,15 @@ const routes = [
           roles: ['Staff', 'Admin'],
         },
       },
+      { path: 'majors/create', name: 'major-create', component: () => import('@/views/curriculum/major/MajorFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
+      { path: 'majors/:majorId/edit', name: 'major-edit', component: () => import('@/views/curriculum/major/MajorFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'curriculums/:curriculumId/majors',
         name: 'curriculum-majors',
         component: () => import('@/views/curriculum/major/MajorView.vue'),
         meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
       },
+      { path: 'curriculums/:curriculumId/majors/create', name: 'curriculum-major-create', component: () => import('@/views/curriculum/major/MajorFormView.vue'), meta: { requiresAuth: true, roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'component-types',
         name: 'component-types',
@@ -88,6 +91,8 @@ const routes = [
           roles: ['Staff', 'Admin'],
         },
       },
+      { path: 'component-groups/create', name: 'component-group-create', component: () => import('@/views/curriculum/major/component-group/ComponentGroupFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
+      { path: 'component-groups/:componentGroupId/edit', name: 'component-group-edit', component: () => import('@/views/curriculum/major/component-group/ComponentGroupFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'component-groups/sync',
         name: 'component-groups-sync',
@@ -103,6 +108,7 @@ const routes = [
         component: () => import('@/views/curriculum/major/component-group/ComponentGroupView.vue'),
         meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
       },
+      { path: 'majors/:majorId/component-groups/create', name: 'major-component-group-create', component: () => import('@/views/curriculum/major/component-group/ComponentGroupFormView.vue'), meta: { requiresAuth: true, roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'courses',
         name: 'courses',
@@ -111,6 +117,8 @@ const routes = [
           roles: ['Staff', 'Admin'],
         },
       },
+      { path: 'courses/create', name: 'course-create', component: () => import('@/views/course/CourseFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
+      { path: 'courses/:courseId/edit', name: 'course-edit', component: () => import('@/views/course/CourseFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'course-code-requests',
         name: 'course-code-requests',
@@ -127,12 +135,14 @@ const routes = [
     roles: ['Staff', 'Admin'],
   },
 },
+      { path: 'component-courses/create', name: 'component-course-create', component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'component-groups/:componentGroupId/courses',
         name: 'component-group-courses',
         component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseView.vue'),
         meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
       },
+      { path: 'component-groups/:componentGroupId/courses/create', name: 'component-group-course-create', component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseFormView.vue'), meta: { requiresAuth: true, roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'curriculum-transfers',
         name: 'curriculum-transfers',
