@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { componentTypeService } from '@/services/componentTypeService'
+import { useAutoFilter } from '@/composables/useAutoFilter'
 import type {
   ComponentType,
   CreateComponentTypeRequest,
@@ -9,6 +11,7 @@ import type {
 
 const componentTypes = ref<ComponentType[]>([])
 const allComponentTypes = ref<ComponentType[]>([])
+const router = useRouter()
 
 const loading = ref(false)
 const errorMessage = ref('')
@@ -156,6 +159,10 @@ const deleteComponentType = async (id: number) => {
   }
 }
 
+const manageGroupTypes = (componentTypeId: number) =>
+  router.push(`/component-types/${componentTypeId}/group-types`)
+
+useAutoFilter(search, loadComponentTypes)
 onMounted(() => {
   loadComponentTypes()
 })
@@ -174,7 +181,7 @@ onMounted(() => {
       </button>
     </div>
 
-    <div class="toolbar">
+    <div class="toolbar filter-toolbar">
       <input
         v-model="search"
         type="text"
@@ -182,9 +189,6 @@ onMounted(() => {
         @keyup.enter="loadComponentTypes"
       />
 
-      <button @click="loadComponentTypes">
-        ค้นหา
-      </button>
     </div>
 
     <p v-if="errorMessage" class="error">
@@ -217,6 +221,9 @@ onMounted(() => {
             <td>{{ item.componentTypeNameTh }}</td>
             <td>{{ item.sortOrder }}</td>
             <td class="actions">
+              <button class="primary" @click="manageGroupTypes(item.componentTypeId)">
+                จัดการกลุ่มวิชา
+              </button>
               <button @click="openEditForm(item)">
                 แก้ไข
               </button>

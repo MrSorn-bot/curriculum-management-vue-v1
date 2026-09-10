@@ -25,3 +25,9 @@ export const DEGREE_LEVELS = [
   'ปริญญาโท',
   'ปริญญาเอก',
 ] as const
+
+export const CORE_GROUP_TYPES = [
+  { value: 0, label: 'ไม่มีกลุ่มแกน' },
+  { value: 1, label: 'กลุ่มวิชาแกนวิทยาศาสตร์ธรรมชาติ' },
+  { value: 2, label: 'กลุ่มวิชาแกนวิทยาศาสตร์ประยุกต์' },
+] as const

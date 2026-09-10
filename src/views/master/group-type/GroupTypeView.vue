@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { componentTypeService } from '@/services/componentTypeService'
 import { groupTypeService } from '@/services/groupTypeService'
+import { useAutoFilter } from '@/composables/useAutoFilter'
 
 import type { ComponentType } from '@/models/component-type'
 import type {
@@ -22,6 +24,18 @@ const editingId = ref<number | null>(null)
 
 const search = ref('')
 const filterComponentTypeId = ref<number | null>(null)
+const route = useRoute()
+const router = useRouter()
+const contextualComponentTypeId = computed(() => {
+  const value = Number(route.params.componentTypeId)
+  return Number.isInteger(value) && value > 0 ? value : null
+})
+const isContextual = computed(() => contextualComponentTypeId.value !== null)
+const contextComponentType = computed(() =>
+  componentTypes.value.find(
+    (item) => item.componentTypeId === contextualComponentTypeId.value,
+  ),
+)
 
 const form = reactive<CreateGroupTypeRequest>({
   componentTypeId: 0,
@@ -63,7 +77,7 @@ const loadGroupTypes = async () => {
   try {
     const response = await groupTypeService.getAll({
       search: search.value || null,
-      componentTypeId: filterComponentTypeId.value,
+      componentTypeId: contextualComponentTypeId.value ?? filterComponentTypeId.value,
       pageIndex: 1,
       pageSize: 100,
     })
@@ -90,7 +104,7 @@ const getNextSortOrder = () => {
 
 const resetForm = () => {
   editingId.value = null
-  form.componentTypeId = filterComponentTypeId.value ?? 0
+  form.componentTypeId = contextualComponentTypeId.value ?? filterComponentTypeId.value ?? 0
   form.groupTypeNameTh = ''
   form.sortOrder = getNextSortOrder()
 }
@@ -161,6 +175,10 @@ const validateForm = () => {
 const submitForm = async () => {
   errorMessage.value = ''
 
+  if (contextualComponentTypeId.value !== null) {
+    form.componentTypeId = contextualComponentTypeId.value
+  }
+
   if (!validateForm()) return
 
   try {
@@ -201,27 +219,46 @@ const deleteGroupType = async (id: number) => {
   }
 }
 
+useAutoFilter(search, loadGroupTypes)
 onMounted(async () => {
   await loadComponentTypes()
+  if (contextualComponentTypeId.value !== null) {
+    filterComponentTypeId.value = contextualComponentTypeId.value
+  }
   await loadGroupTypes()
 })
 </script>
 
 <template>
   <section class="page">
+    <nav v-if="isContextual" class="breadcrumb">
+      <span>ข้อมูลตั้งต้น</span>
+      <span>›</span>
+      <RouterLink to="/component-types">ประเภทหมวดวิชา</RouterLink>
+      <span>›</span>
+      <span>ประเภทกลุ่มวิชา</span>
+    </nav>
+
     <div class="page-header">
       <div>
-        <h1>ประเภทกลุ่มวิชา</h1>
+        <h1>
+          {{ isContextual
+            ? `ประเภทกลุ่มวิชาในหมวด: ${contextComponentType?.componentTypeNameTh ?? ''}`
+            : 'ประเภทกลุ่มวิชา' }}
+        </h1>
         <p>กำหนดกลุ่มวิชาที่อยู่ภายใต้แต่ละหมวดวิชา</p>
       </div>
 
-      <button class="primary" @click="openCreateForm">
-        เพิ่มประเภทกลุ่มวิชา
-      </button>
+      <div class="header-actions">
+        <button v-if="isContextual" @click="router.push('/component-types')">
+          กลับไปประเภทหมวดวิชา
+        </button>
+        <button class="primary" @click="openCreateForm">เพิ่มประเภทกลุ่มวิชา</button>
+      </div>
     </div>
 
-    <div class="toolbar">
-      <select v-model="filterComponentTypeId" @change="loadGroupTypes">
+    <div class="toolbar filter-toolbar">
+      <select v-if="!isContextual" v-model="filterComponentTypeId" @change="loadGroupTypes">
         <option :value="null">ทุกหมวดวิชา</option>
 
         <option
@@ -240,9 +277,6 @@ onMounted(async () => {
         @keyup.enter="loadGroupTypes"
       />
 
-      <button @click="loadGroupTypes">
-        ค้นหา
-      </button>
     </div>
 
     <p v-if="errorMessage" class="error">
@@ -253,7 +287,7 @@ onMounted(async () => {
       <table>
         <thead>
           <tr>
-            <th>หมวดวิชา</th>
+            <th v-if="!isContextual">หมวดวิชา</th>
             <th>ชื่อกลุ่มวิชา</th>
             <th>ลำดับ</th>
             <th class="actions">จัดการ</th>
@@ -262,15 +296,15 @@ onMounted(async () => {
 
         <tbody>
           <tr v-if="loading">
-            <td colspan="4">กำลังโหลดข้อมูล...</td>
+            <td :colspan="isContextual ? 3 : 4">กำลังโหลดข้อมูล...</td>
           </tr>
 
           <tr v-else-if="groupTypes.length === 0">
-            <td colspan="4">ไม่พบข้อมูล</td>
+            <td :colspan="isContextual ? 3 : 4">ไม่พบข้อมูล</td>
           </tr>
 
           <tr v-for="item in groupTypes" :key="item.groupTypeId">
-            <td>{{ item.componentTypeNameTh }}</td>
+            <td v-if="!isContextual">{{ item.componentTypeNameTh }}</td>
             <td>{{ item.groupTypeNameTh }}</td>
             <td>{{ item.sortOrder }}</td>
             <td class="actions">
@@ -300,7 +334,11 @@ onMounted(async () => {
         </div>
 
         <form @submit.prevent="submitForm" class="form-grid">
-          <div class="form-group full">
+          <p v-if="isContextual" class="context-note full">
+            หมวดวิชา: {{ contextComponentType?.componentTypeNameTh }}
+          </p>
+
+          <div v-if="!isContextual" class="form-group full">
             <label>หมวดวิชา</label>
 
             <select
@@ -382,6 +420,31 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
+}
+
+.header-actions,
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.breadcrumb {
+  margin-bottom: 14px;
+  color: #64748b;
+}
+
+.breadcrumb a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.context-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e40af;
 }
 
 .page-header h1 {

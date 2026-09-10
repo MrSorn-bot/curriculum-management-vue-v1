@@ -1,9 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
-import LoginView from '@/views/LoginView.vue'
+import LoginView from '@/views/auth/LoginView.vue'
 import MainLayout from '@/layouts/MainLayout.vue'
-import DashboardView from '@/views/DashboardView.vue'
+import DashboardView from '@/views/dashboard/DashboardView.vue'
 
 const routes = [
   {
@@ -42,25 +42,23 @@ const routes = [
         },
       },
       {
-        path: 'core-groups',
-        name: 'core-groups',
-        component: () => import('@/views/coreGroup/CoreGroupView.vue'),
+        path: 'majors',
+        name: 'majors',
+        component: () => import('@/views/curriculum/major/MajorView.vue'),
         meta: {
           roles: ['Staff', 'Admin'],
         },
       },
       {
-        path: 'majors',
-        name: 'majors',
-        component: () => import('@/views/major/MajorView.vue'),
-        meta: {
-          roles: ['Staff', 'Admin'],
-        },
+        path: 'curriculums/:curriculumId/majors',
+        name: 'curriculum-majors',
+        component: () => import('@/views/curriculum/major/MajorView.vue'),
+        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
       },
       {
         path: 'component-types',
         name: 'component-types',
-        component: () => import('@/views/componentType/ComponentTypeView.vue'),
+        component: () => import('@/views/master/component-type/ComponentTypeView.vue'),
         meta: {
           roles: ['Staff', 'Admin'],
         },
@@ -68,18 +66,42 @@ const routes = [
       { 
         path: 'group-types',
         name: 'group-types',
-        component: () => import('@/views/groupType/GroupTypeView.vue'),
+        component: () => import('@/views/master/group-type/GroupTypeView.vue'),
         meta: {
+          roles: ['Staff', 'Admin'],
+        },
+      },
+      {
+        path: 'component-types/:componentTypeId/group-types',
+        name: 'component-type-group-types',
+        component: () => import('@/views/master/group-type/GroupTypeView.vue'),
+        meta: {
+          requiresAuth: true,
           roles: ['Staff', 'Admin'],
         },
       },
       {
         path: 'component-groups',
         name: 'component-groups',
-        component: () => import('@/views/componentGroup/ComponentGroupView.vue'),
+        component: () => import('@/views/curriculum/major/component-group/ComponentGroupView.vue'),
         meta: {
           roles: ['Staff', 'Admin'],
         },
+      },
+      {
+        path: 'component-groups/sync',
+        name: 'component-groups-sync',
+        component: () => import('@/views/ComponentGroupSyncView.vue'),
+        meta: {
+          requiresAuth: true,
+          roles: ['Staff', 'Admin'],
+        },
+      },
+      {
+        path: 'majors/:majorId/component-groups',
+        name: 'major-component-groups',
+        component: () => import('@/views/curriculum/major/component-group/ComponentGroupView.vue'),
+        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
       },
       {
         path: 'courses',
@@ -90,30 +112,50 @@ const routes = [
         },
       },
       {
+        path: 'course-code-requests',
+        name: 'course-code-requests',
+        component: () => import('@/views/course/course-code-request/CourseCodeRequestView.vue'),
+        meta: {
+          roles: ['User', 'Staff', 'Admin'],
+        },
+      },
+      {
   path: 'component-courses',
   name: 'component-courses',
-  component: () => import('@/views/componentCourse/ComponentCourseView.vue'),
+  component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseView.vue'),
   meta: {
     roles: ['Staff', 'Admin'],
   },
 },
       {
+        path: 'component-groups/:componentGroupId/courses',
+        name: 'component-group-courses',
+        component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseView.vue'),
+        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
+      },
+      {
         path: 'curriculum-transfers',
         name: 'curriculum-transfers',
-        component: () => import('@/views/curriculumTransfer/CurriculumTransferView.vue'),
+        component: () => import('@/views/transfer/curriculum-transfer/CurriculumTransferView.vue'),
         meta: { roles: ['Staff', 'Admin'] },
       },
       {
         path: 'course-transfers',
         name: 'course-transfers',
-        component: () => import('@/views/courseTransfer/CourseTransferView.vue'),
+        component: () => import('@/views/transfer/course-transfer/CourseTransferView.vue'),
         meta: { roles: ['Staff', 'Admin'] },
       },
       {
         path: 'short-course-transfers',
         name: 'short-course-transfers',
-        component: () => import('@/views/shortCourseTransfer/ShortCourseTransferView.vue'),
+        component: () => import('@/views/transfer/short-course-transfer/ShortCourseTransferView.vue'),
         meta: { roles: ['Staff', 'Admin'] },
+      },
+      {
+        path: 'short-course-transfers/source/:sourceCourseId',
+        name: 'short-course-transfer-detail',
+        component: () => import('@/views/transfer/short-course-transfer/ShortCourseTransferDetailView.vue'),
+        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
       },
     ],
   },
@@ -131,13 +173,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const authStore = useAuthStore()
 
-  if (authStore.accessToken && !authStore.user) {
-    try {
-      await authStore.fetchMe()
-    } catch {
-      authStore.logout()
-    }
-  }
+  await authStore.initializeAuth()
 
   if (to.meta.guestOnly && authStore.isLoggedIn) {
     return '/dashboard'

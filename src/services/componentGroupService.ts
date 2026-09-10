@@ -9,8 +9,16 @@ import type { PagedResult } from '@/models/common'
 
 export const componentGroupService = {
   getAll(params?: ComponentGroupQueryParams) {
+    const queryParams = params
+      ? Object.fromEntries(
+          Object.entries(params).filter(([, value]) =>
+            value !== '' && value !== null && value !== undefined,
+          ),
+        )
+      : undefined
+
     return api.get<PagedResult<ComponentGroup>>('/ComponentGroups', {
-      params,
+      params: queryParams,
     })
   },
 

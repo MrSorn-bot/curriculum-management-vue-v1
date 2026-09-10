@@ -8,6 +8,7 @@ const authStore = useAuthStore()
 
 const userNameOrEmail = ref('')
 const password = ref('')
+const rememberMe = ref(true)
 const errorMessage = ref('')
 
 const handleLogin = async () => {
@@ -17,6 +18,7 @@ const handleLogin = async () => {
     await authStore.login({
       userNameOrEmail: userNameOrEmail.value,
       password: password.value,
+      rememberMe: rememberMe.value,
     })
 
     router.push('/dashboard')
@@ -52,6 +54,11 @@ const handleLogin = async () => {
             required
           />
         </div>
+
+        <label class="remember-me">
+          <input v-model="rememberMe" type="checkbox" />
+          <span>จดจำฉัน</span>
+        </label>
 
         <p v-if="errorMessage" class="error">
           {{ errorMessage }}
@@ -103,12 +110,25 @@ label {
   font-weight: 600;
 }
 
-input {
+.form-group input {
   width: 100%;
   padding: 11px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
   font-size: 15px;
+}
+
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.remember-me input {
+  margin: 0;
 }
 
 button {

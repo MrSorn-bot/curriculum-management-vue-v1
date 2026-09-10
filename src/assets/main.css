@@ -34,3 +34,9 @@ select,
 textarea {
   font: inherit;
 }
+
+.filter-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin:16px 0; }
+.filter-toolbar input { flex:2 1 260px; }
+.filter-toolbar select { flex:1 1 160px; }
+.filter-toolbar input, .filter-toolbar select { min-height:40px; padding:9px 10px; border:1px solid #cbd5e1; border-radius:9px; background:#fff; }
+.filter-actions { display:flex; gap:8px; }

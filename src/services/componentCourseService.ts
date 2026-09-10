@@ -8,8 +8,16 @@ import type { PagedResult } from '@/models/common'
 
 export const componentCourseService = {
   getAll(params?: ComponentCourseQueryParams) {
+    const queryParams = params
+      ? Object.fromEntries(
+          Object.entries(params).filter(([, value]) =>
+            value !== '' && value !== null && value !== undefined,
+          ),
+        )
+      : undefined
+
     return api.get<PagedResult<ComponentCourse>>('/ComponentCourses', {
-      params,
+      params: queryParams,
     })
   },
 

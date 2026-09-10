@@ -3,6 +3,7 @@ export type UserRole = 'User' | 'Staff' | 'Admin'
 export interface LoginRequest {
   userNameOrEmail: string
   password: string
+  rememberMe: boolean
 }
 
 export interface RegisterRequest {

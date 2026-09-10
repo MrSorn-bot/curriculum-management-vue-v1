@@ -1,18 +1,25 @@
 import { defineStore } from 'pinia'
 import { authService } from '@/services/authService'
+import {
+  clearStoredAuth,
+  getStoredToken,
+  saveToken,
+} from '@/services/authStorage'
 import type { AuthUser, LoginRequest } from '@/models/auth'
 
 interface AuthState {
   user: AuthUser | null
   accessToken: string | null
   loading: boolean
+  initialized: boolean
 }
 
 export const useAuthStore = defineStore('auth', {
   state: (): AuthState => ({
     user: null,
-    accessToken: localStorage.getItem('accessToken'),
+    accessToken: getStoredToken(),
     loading: false,
+    initialized: false,
   }),
 
   getters: {
@@ -42,7 +49,7 @@ export const useAuthStore = defineStore('auth', {
         this.accessToken = response.data.token
         this.user = response.data.user
 
-        localStorage.setItem('accessToken', response.data.token)
+        saveToken(response.data.token, payload.rememberMe)
       } finally {
         this.loading = false
       }
@@ -51,18 +58,30 @@ export const useAuthStore = defineStore('auth', {
     async fetchMe() {
       if (!this.accessToken) return
 
-      try {
-        const response = await authService.getMe()
-        this.user = response.data
-      } catch {
-        this.logout()
+      const response = await authService.getMe()
+      this.user = response.data
+    },
+
+    async initializeAuth() {
+      if (this.initialized) return
+
+      this.accessToken = getStoredToken()
+
+      if (this.accessToken) {
+        try {
+          await this.fetchMe()
+        } catch {
+          this.logout()
+        }
       }
+
+      this.initialized = true
     },
 
     logout() {
       this.user = null
       this.accessToken = null
-      localStorage.removeItem('accessToken')
+      clearStoredAuth()
     },
   },
 })

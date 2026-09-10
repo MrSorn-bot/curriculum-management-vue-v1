@@ -15,6 +15,10 @@ const roleText = computed(() => {
   return roles.length > 0 ? roles.join(', ') : '-'
 })
 
+const canManage = computed(() =>
+  (authStore.user?.roles ?? []).some((role) => role === 'Staff' || role === 'Admin'),
+)
+
 const logout = async () => {
   authStore.logout()
   await router.push('/login')
@@ -29,55 +33,44 @@ const logout = async () => {
         <p>Course System</p>
       </div>
 
-    <nav class="sidebar-nav">
-  <RouterLink to="/dashboard">หน้าแรก</RouterLink>
+      <nav class="sidebar-nav">
+        <div class="nav-section first">ภาพรวม</div>
+        <RouterLink to="/dashboard"><span class="nav-icon">⌂</span>หน้าหลัก</RouterLink>
 
-  <div class="nav-section">ข้อมูลหลัก</div>
+        <template v-if="canManage">
+          <div class="nav-section">ระบบจัดการหลักสูตร</div>
+          <RouterLink to="/curriculums"><span class="nav-icon">▤</span>หลักสูตรและโครงสร้าง</RouterLink>
+          <RouterLink to="/courses"><span class="nav-icon">◫</span>ข้อมูลรายวิชา</RouterLink>
+        </template>
 
-  <RouterLink to="/curriculums">หลักสูตร</RouterLink>
-  <RouterLink to="/courses">รายวิชา</RouterLink>
+        <div class="nav-section">ระบบเปิดรายวิชา</div>
+        <RouterLink to="/course-code-requests"><span class="nav-icon">✎</span>ผู้ขอรหัสรายวิชา</RouterLink>
 
-  <div class="nav-section">ข้อมูลตั้งต้น</div>
+        <template v-if="canManage">
+          <div class="nav-section">ข้อมูลตั้งต้น</div>
+          <RouterLink to="/component-types"><span class="nav-icon">◇</span>หมวดวิชา</RouterLink>
 
-  <RouterLink to="/core-groups">กลุ่มแกน</RouterLink>
-  <RouterLink to="/majors">สาขาวิชา</RouterLink>
-  <RouterLink to="/component-types">ประเภทหมวดวิชา</RouterLink>
-  <RouterLink to="/group-types">ประเภทกลุ่มวิชา</RouterLink>
-
-  <div class="nav-section">โครงสร้างหลักสูตร</div>
-
-  <RouterLink to="/curriculum-components">
-    หมวดวิชาในหลักสูตร
-  </RouterLink>
-
-  <RouterLink to="/component-groups">
-    กลุ่มวิชาในหลักสูตร
-  </RouterLink>
-
-  <RouterLink to="/component-courses">
-    รายวิชาในโครงสร้าง
-  </RouterLink>
-
-  <div class="nav-section">บุคลากร</div>
-
-  <RouterLink to="/lecturers">อาจารย์</RouterLink>
-
-  <div class="nav-section">ผู้ดูแลระบบ</div>
-
-  <RouterLink to="/users">จัดการผู้ใช้</RouterLink>
-</nav>
+          <div class="nav-section">การเทียบโอน</div>
+          <RouterLink to="/curriculum-transfers"><span class="nav-icon">⇄</span>เทียบโอนหลักสูตร</RouterLink>
+          <RouterLink to="/course-transfers"><span class="nav-icon">↔</span>เทียบโอนรายวิชา</RouterLink>
+          <RouterLink to="/short-course-transfers"><span class="nav-icon">↪</span>เทียบโอนระยะสั้น</RouterLink>
+        </template>
+      </nav>
     </aside>
 
     <main class="app-main">
       <header class="app-header">
-        <div class="user-box">
-          <div class="user-name">{{ displayName }}</div>
-          <div class="user-role">{{ roleText }}</div>
+        <div class="workspace-title">
+          <strong>ระบบบริหารหลักสูตรและรายวิชา</strong>
+          <span>Curriculum &amp; Course Management</span>
         </div>
-
-        <button class="logout-button" type="button" @click="logout">
-          ออกจากระบบ
-        </button>
+        <div class="user-actions">
+          <div class="user-box">
+            <div class="user-name">{{ displayName }}</div>
+            <div class="user-role">{{ roleText }}</div>
+          </div>
+          <button class="logout-button" type="button" @click="logout">ออกจากระบบ</button>
+        </div>
       </header>
 
       <section class="app-content">
@@ -97,12 +90,12 @@ const logout = async () => {
 }
 
 .app-sidebar {
-  width: 320px;
-  min-width: 320px;
+  width: 272px;
+  min-width: 272px;
   min-height: 100vh;
   background: #0f172a;
   color: white;
-  padding: 32px 28px;
+  padding: 26px 20px;
   position: sticky;
   top: 0;
   align-self: flex-start;
@@ -110,12 +103,13 @@ const logout = async () => {
 }
 
 .brand {
-  margin-bottom: 36px;
+  margin-bottom: 28px;
+  padding: 0 10px;
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: 25px;
   font-weight: 800;
   color: white;
 }
@@ -129,19 +123,27 @@ const logout = async () => {
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 }
 
 .sidebar-nav a {
   display: block;
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: 11px 12px;
+  border-radius: 9px;
   color: #e2e8f0;
   font-weight: 600;
   line-height: 1.45;
   text-decoration: none;
   word-break: keep-all;
+}
+
+.nav-icon {
+  display: inline-grid;
+  width: 24px;
+  margin-right: 7px;
+  place-items: center;
+  color: #93c5fd;
 }
 
 .sidebar-nav a:hover {
@@ -156,12 +158,18 @@ const logout = async () => {
 }
 
 .nav-section {
-  margin-top: 22px;
+  margin-top: 20px;
   margin-bottom: 6px;
   padding-left: 2px;
   color: #94a3b8;
   font-size: 14px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.nav-section.first {
+  margin-top: 0;
 }
 
 .app-main {
@@ -173,19 +181,40 @@ const logout = async () => {
 
 .app-header {
   width: 100%;
-  min-height: 82px;
+  min-height: 76px;
   background: white;
   border-bottom: 1px solid #e2e8f0;
-  padding: 16px 32px;
+  padding: 14px 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
+.workspace-title,
 .user-box {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+}
+
+.workspace-title strong {
+  color: #0f172a;
+  font-size: 16px;
+}
+
+.workspace-title span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.user-box {
+  text-align: right;
 }
 
 .user-name {
@@ -214,8 +243,9 @@ const logout = async () => {
 
 .app-content {
   width: 100%;
-  max-width: none;
-  padding: 32px 40px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 30px 36px 48px;
 }
 
 @media (max-width: 1000px) {
@@ -230,8 +260,36 @@ const logout = async () => {
     position: static;
   }
 
+  .sidebar-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nav-section {
+    grid-column: 1 / -1;
+  }
+
+  .app-header {
+    padding: 14px 24px;
+  }
+
   .app-content {
     padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .workspace-title,
+  .user-box {
+    display: none;
+  }
+
+  .app-header {
+    justify-content: flex-end;
+  }
+
+  .app-content {
+    padding: 20px 16px 36px;
   }
 }
 </style>

@@ -8,11 +8,10 @@ export interface LecturerMajorRole {
   majorId: number
   majorNameTh: string
   majorNameEn: string | null
-  coreGroupId: number
-  coreGroupNameTh: string
   curriculumId: number
   curriculumCode: string
   curriculumNameTh: string
+  coreGroupType: number
   roleType: string
   startDate: DateOnlyString
   endDate: DateOnlyString | null
@@ -35,7 +34,7 @@ export type UpdateLecturerMajorRoleRequest = CreateLecturerMajorRoleRequest
 export interface LecturerMajorRoleQueryParams extends BaseQueryParams {
   lecturerId?: number | null
   majorId?: number | null
-  coreGroupId?: number | null
+  coreGroupType?: number | null
   curriculumId?: number | null
   roleType?: string | null
   activeOn?: DateOnlyString | null

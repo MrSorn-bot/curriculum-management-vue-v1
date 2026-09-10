@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { curriculumService } from '@/services/curriculumService'
+import { useAutoFilter } from '@/composables/useAutoFilter'
+import ComponentGroupAssignModal from '@/components/ComponentGroupAssignModal.vue'
 import type {
   Curriculum,
   CreateCurriculumRequest,
@@ -8,13 +11,22 @@ import type {
 } from '@/models/curriculum'
 
 const curriculums = ref<Curriculum[]>([])
+const router = useRouter()
 const loading = ref(false)
 const errorMessage = ref('')
 
 const isFormOpen = ref(false)
 const editingId = ref<number | null>(null)
+const assigningCurriculum = ref<Curriculum | null>(null)
 
 const search = ref('')
+
+const DEFAULT_DEGREE = {
+  nameTh: 'วิทยาศาสตรบัณฑิต',
+  nameEn: 'Bachelor of Science',
+  abbrTh: 'วท.บ.',
+  abbrEn: 'B.Sc.',
+} as const
 
 const form = reactive<CreateCurriculumRequest>({
   curriculumCode: '',
@@ -22,10 +34,10 @@ const form = reactive<CreateCurriculumRequest>({
   curriculumNameEn: null,
   curriculumYear: 2568,
   startAcademicYear: 2568,
-  degreeNameTh: '',
-  degreeNameEn: null,
-  degreeAbbrTh: '',
-  degreeAbbrEn: null,
+  degreeNameTh: DEFAULT_DEGREE.nameTh,
+  degreeNameEn: DEFAULT_DEGREE.nameEn,
+  degreeAbbrTh: DEFAULT_DEGREE.abbrTh,
+  degreeAbbrEn: DEFAULT_DEGREE.abbrEn,
   status: 'ACTIVE',
   description: null,
 })
@@ -38,10 +50,10 @@ const resetForm = () => {
   form.curriculumNameEn = null
   form.curriculumYear = 2568
   form.startAcademicYear = 2568
-  form.degreeNameTh = ''
-  form.degreeNameEn = null
-  form.degreeAbbrTh = ''
-  form.degreeAbbrEn = null
+  form.degreeNameTh = DEFAULT_DEGREE.nameTh
+  form.degreeNameEn = DEFAULT_DEGREE.nameEn
+  form.degreeAbbrTh = DEFAULT_DEGREE.abbrTh
+  form.degreeAbbrEn = DEFAULT_DEGREE.abbrEn
   form.status = 'ACTIVE'
   form.description = null
 }
@@ -130,6 +142,11 @@ const deleteCurriculum = async (id: number) => {
   }
 }
 
+const manageMajors = (curriculumId: number) =>
+  router.push(`/curriculums/${curriculumId}/majors`)
+const assignGroups = (curriculum: Curriculum) => { assigningCurriculum.value = curriculum }
+
+useAutoFilter(search, loadCurriculums)
 onMounted(() => {
   loadCurriculums()
 })
@@ -148,7 +165,7 @@ onMounted(() => {
       </button>
     </div>
 
-    <div class="toolbar">
+    <div class="toolbar filter-toolbar">
       <input
         v-model="search"
         type="text"
@@ -156,9 +173,6 @@ onMounted(() => {
         @keyup.enter="loadCurriculums"
       />
 
-      <button @click="loadCurriculums">
-        ค้นหา
-      </button>
     </div>
 
     <p v-if="errorMessage" class="error">
@@ -200,6 +214,8 @@ onMounted(() => {
               </span>
             </td>
             <td class="actions">
+              <button @click="manageMajors(item.curriculumId)">จัดการสาขา</button>
+              <button class="primary" @click="assignGroups(item)">จัดหมวดวิชาให้สาขา</button>
               <button @click="openEditForm(item)">แก้ไข</button>
               <button class="danger" @click="deleteCurriculum(item.curriculumId)">
                 ลบ
@@ -209,6 +225,7 @@ onMounted(() => {
         </tbody>
       </table>
     </div>
+    <ComponentGroupAssignModal :open="!!assigningCurriculum" :curriculum="assigningCurriculum" @close="assigningCurriculum = null" />
 
     <div v-if="isFormOpen" class="modal-backdrop">
       <div class="modal">

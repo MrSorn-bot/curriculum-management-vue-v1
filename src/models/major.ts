@@ -2,11 +2,10 @@ import type { BaseQueryParams, EntityStatus } from './common'
 
 export interface Major {
   majorId: number
-  coreGroupId: number
-  coreGroupNameTh: string
   curriculumId: number
   curriculumCode: string
   curriculumNameTh: string
+  coreGroupType: number
   majorNameTh: string
   majorNameEn: string | null
   description: string | null
@@ -18,7 +17,8 @@ export interface Major {
 }
 
 export interface CreateMajorRequest {
-  coreGroupId: number
+  curriculumId: number
+  coreGroupType: number
   majorNameTh: string
   majorNameEn?: string | null
   description?: string | null
@@ -26,12 +26,13 @@ export interface CreateMajorRequest {
   minTotalCredits: number
   status: EntityStatus | string
   sortOrder: number
+  addGeneralEducationGroups?: boolean
 }
 
 export type UpdateMajorRequest = CreateMajorRequest
 
 export interface MajorQueryParams extends BaseQueryParams {
   curriculumId?: number | null
-  coreGroupId?: number | null
+  coreGroupType?: number | null
   status?: EntityStatus | string | null
 }

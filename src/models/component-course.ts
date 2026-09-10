@@ -14,6 +14,7 @@ export interface ComponentCourse {
   selfStudyHours: number
 
   ownerMajorId: number | null
+  ownerMajorNameTh: string | null
   externalOwnerName: string | null
 
   courseStatus: EntityStatus | string
@@ -29,12 +30,10 @@ export interface ComponentCourse {
   majorId: number
   majorNameTh: string
 
-  coreGroupId: number
-  coreGroupNameTh: string
-
   curriculumId: number
   curriculumCode: string
   curriculumNameTh: string
+  coreGroupType: number
 }
 
 export interface CreateComponentCourseRequest {
@@ -49,13 +48,17 @@ export interface ComponentCourseKey {
 
 export interface ComponentCourseQueryParams extends BaseQueryParams {
   curriculumId?: number | null
-  coreGroupId?: number | null
+  coreGroupType?: number | null
   majorId?: number | null
   componentTypeId?: number | null
   groupTypeId?: number | null
   componentGroupId?: number | null
   courseId?: number | null
   ownerMajorId?: number | null
+  externalOwnerName?: string | null
+  credit?: number | null
   status?: EntityStatus | string | null
   courseType?: 0 | 1 | null
+  sortBy?: 'courseCode' | 'courseNameTh' | 'credit' | 'courseType' | null
+  sortDirection?: 'asc' | 'desc' | null
 }

@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { majorService } from '@/services/majorService'
+import { curriculumTransferService } from '@/services/curriculumTransferService'
+import type { Major } from '@/models/major'
+import type { CurriculumTransfer, CreateCurriculumTransferRequest } from '@/models/curriculum-transfer'
+
+const majors = ref<Major[]>([]), items = ref<CurriculumTransfer[]>([])
+const error = ref(''), editingId = ref<number | null>(null), open = ref(false)
+const form = reactive<CreateCurriculumTransferRequest>({ oldMajorId: 0, newMajorId: 0, status: 'ACTIVE' })
+const majorLabel = (major: Major) => `${major.curriculumCode} / ${major.majorNameTh}`
+const load = async () => { try { items.value = (await curriculumTransferService.getAll({ pageIndex: 1, pageSize: 100 })).data.data } catch { error.value = 'โหลดข้อมูลไม่สำเร็จ' } }
+const create = () => { editingId.value = null; Object.assign(form, { oldMajorId: 0, newMajorId: 0, status: 'ACTIVE' }); open.value = true }
+const edit = (item: CurriculumTransfer) => { editingId.value = item.curriculumTransferId; Object.assign(form, { oldMajorId: item.oldMajorId, newMajorId: item.newMajorId, status: item.status }); open.value = true }
+const save = async () => { if (form.oldMajorId === form.newMajorId) { error.value = 'สาขาเก่าและใหม่ต้องไม่ซ้ำกัน'; return }; try { if (editingId.value) await curriculumTransferService.update(editingId.value, { ...form }); else await curriculumTransferService.create({ ...form }); open.value = false; await load() } catch { error.value = 'บันทึกข้อมูลไม่สำเร็จ' } }
+const remove = async (id: number) => { if (confirm('ต้องการลบรายการนี้หรือไม่?')) { try { await curriculumTransferService.remove(id); await load() } catch { error.value = 'ลบข้อมูลไม่สำเร็จ' } } }
+onMounted(async () => { majors.value = (await majorService.getAll({ pageIndex: 1, pageSize: 100 })).data.data; await load() })
+</script>
+<template><section><header><div><h1>เทียบสาขาเก่า–ใหม่</h1><p>กำหนดคู่สาขาสำหรับการเทียบรายวิชา</p></div><button class="primary" @click="create">เพิ่มรายการ</button></header><p v-if="error" class="error">{{ error }}</p><table><thead><tr><th>สาขาเก่า</th><th>สาขาใหม่</th><th>สถานะ</th><th></th></tr></thead><tbody><tr v-for="item in items" :key="item.curriculumTransferId"><td>{{ item.oldMajorNameTh }}</td><td>{{ item.newMajorNameTh }}</td><td>{{ item.status }}</td><td><button @click="edit(item)">แก้ไข</button><button class="danger" @click="remove(item.curriculumTransferId)">ลบ</button></td></tr><tr v-if="!items.length"><td colspan="4">ไม่พบข้อมูล</td></tr></tbody></table><div v-if="open" class="backdrop"><form @submit.prevent="save"><h2>{{ editingId ? 'แก้ไข' : 'เพิ่ม' }}การเทียบสาขา</h2><label>สาขาเก่า<select v-model.number="form.oldMajorId" required><option :value="0">-- เลือก --</option><option v-for="item in majors" :key="item.majorId" :value="item.majorId">{{ majorLabel(item) }}</option></select></label><label>สาขาใหม่<select v-model.number="form.newMajorId" required><option :value="0">-- เลือก --</option><option v-for="item in majors" :key="item.majorId" :value="item.majorId">{{ majorLabel(item) }}</option></select></label><label>สถานะ<select v-model="form.status"><option>ACTIVE</option><option>INACTIVE</option></select></label><div class="actions"><button type="button" @click="open=false">ยกเลิก</button><button class="primary">บันทึก</button></div></form></div></section></template>
+<style scoped>header,.actions{display:flex;justify-content:space-between;align-items:center;gap:10px}table{width:100%;margin-top:16px;border-collapse:collapse;background:#fff}th,td{padding:12px;border:1px solid #e2e8f0;text-align:left}button{padding:8px 12px;border:0;border-radius:8px;margin-left:5px}.primary{background:#2563eb;color:#fff}.danger{background:#ef4444;color:#fff}.error{color:#dc2626}.backdrop{position:fixed;inset:0;background:#0f172a88;display:grid;place-items:center}.backdrop form{width:min(600px,90vw);background:#fff;padding:24px;border-radius:14px;display:grid;gap:14px}.backdrop label{display:grid;gap:6px}select{padding:9px}</style>

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { courseService } from '@/services/courseService'
+import { useAutoFilter } from '@/composables/useAutoFilter'
 import { majorService } from '@/services/majorService'
+import { courseReference, isPlaceholderShortCourseCode } from '@/utils/courseDisplay'
 
 import type {
   Course,
@@ -12,6 +15,8 @@ import type {
 import type { Major } from '@/models/major'
 
 const courses = ref<Course[]>([])
+const route = useRoute()
+const router = useRouter()
 const majors = ref<Major[]>([])
 
 const loading = ref(false)
@@ -108,13 +113,52 @@ const openCreateForm = () => {
   isFormOpen.value = true
 }
 
+const openFormFromQuery = async () => {
+  const requestedCourseType = route.query.courseType === '1' ? 1 : 0
+
+  if (route.query.create === 'true') {
+    resetForm()
+    form.courseType = requestedCourseType
+    filterCourseType.value = requestedCourseType
+    isFormOpen.value = true
+    return
+  }
+
+  const editCourseId = Number(route.query.editCourseId)
+  if (!Number.isInteger(editCourseId) || editCourseId <= 0) return
+
+  try {
+    const course = (await courseService.getById(editCourseId)).data
+    if (route.query.courseType === '1' && course.courseType !== 1) {
+      errorMessage.value = 'รายการที่เลือกไม่ใช่หลักสูตร/รายวิชาระยะสั้น'
+      return
+    }
+    filterCourseType.value = course.courseType
+    openEditForm(course)
+  } catch {
+    errorMessage.value = 'ไม่พบรายวิชาหรือหลักสูตรที่ต้องการแก้ไข'
+  }
+}
+
+const getSafeReturnPath = () => {
+  const value = Array.isArray(route.query.returnTo)
+    ? route.query.returnTo[0]
+    : route.query.returnTo
+  if (value === '/short-course-transfers') return value
+  return typeof value === 'string' && /^\/short-course-transfers\/source\/\d+$/.test(value)
+    ? value
+    : null
+}
+
 const openEditForm = (item: Course) => {
   editingId.value = item.courseId
 
   form.ownerMajorId = item.ownerMajorId
   form.externalOwnerName = item.externalOwnerName
 
-  form.courseCode = item.courseCode
+  form.courseCode = item.courseType === 1 && isPlaceholderShortCourseCode(item.courseCode)
+    ? null
+    : item.courseCode
   form.courseNameTh = item.courseNameTh
   form.courseNameEn = item.courseNameEn
 
@@ -161,6 +205,7 @@ const getCourseTypeLabel = (value: 0 | 1) => {
 }
 
 const validateForm = () => {
+  const normalizedCourseCode = form.courseCode?.trim() || null
   if (
     form.ownerMajorId === null &&
     !form.externalOwnerName?.trim()
@@ -170,8 +215,13 @@ const validateForm = () => {
     return false
   }
 
-  if (!form.courseCode.trim()) {
+  if (form.courseType === 0 && !normalizedCourseCode) {
     errorMessage.value = 'กรุณากรอกรหัสรายวิชา'
+    return false
+  }
+
+  if (form.courseType === 1 && isPlaceholderShortCourseCode(normalizedCourseCode)) {
+    errorMessage.value = 'ห้ามใช้เลข 0, 1 หรือ 2 เป็นรหัสชั่วคราว หากไม่มีเลขอ้างอิงจริงให้เว้นว่าง'
     return false
   }
 
@@ -182,7 +232,8 @@ const validateForm = () => {
 
   const isDuplicateCourseCode = courses.value.some((item) => {
     return (
-      item.courseCode.trim() === form.courseCode.trim() &&
+      normalizedCourseCode !== null &&
+      item.courseCode?.trim() === normalizedCourseCode &&
       item.courseId !== editingId.value
     )
   })
@@ -204,7 +255,7 @@ const buildPayload = (): CreateCourseRequest | UpdateCourseRequest => {
         ? form.externalOwnerName?.trim() || null
         : null,
 
-    courseCode: form.courseCode.trim(),
+    courseCode: form.courseCode?.trim() || null,
     courseNameTh: form.courseNameTh.trim(),
     courseNameEn: form.courseNameEn?.trim() || null,
 
@@ -228,7 +279,6 @@ const submitForm = async () => {
 
   try {
     const payload = buildPayload()
-
     if (editingId.value) {
       await courseService.update(editingId.value, payload)
     } else {
@@ -237,6 +287,10 @@ const submitForm = async () => {
 
     isFormOpen.value = false
     await loadCourses()
+    const returnPath = getSafeReturnPath()
+    if (returnPath) {
+      await router.push(returnPath)
+    }
   } catch {
     errorMessage.value = 'บันทึกข้อมูลรายวิชาไม่สำเร็จ'
   }
@@ -256,8 +310,13 @@ const deleteCourse = async (id: number) => {
   }
 }
 
+const manageCodeRequests = (courseId: number) =>
+  router.push({ path: '/course-code-requests', query: { courseId } })
+
+useAutoFilter(search, loadCourses)
 onMounted(async () => {
   await loadMajors()
+  await openFormFromQuery()
   await loadCourses()
 })
 </script>
@@ -275,7 +334,7 @@ onMounted(async () => {
       </button>
     </div>
 
-    <div class="toolbar">
+    <div class="toolbar filter-toolbar">
       <select v-model="filterOwnerMajorId" @change="loadCourses">
         <option :value="null">ทุกสาขา / หน่วยงานภายนอก</option>
 
@@ -347,7 +406,7 @@ onMounted(async () => {
           </tr>
 
           <tr v-for="item in courses" :key="item.courseId">
-            <td>{{ item.courseCode }}</td>
+            <td>{{ courseReference(item.courseId, item.courseCode, item.courseType) }}</td>
 
             <td>
               <strong>{{ item.courseNameTh }}</strong>
@@ -375,6 +434,9 @@ onMounted(async () => {
             </td>
 
             <td class="actions">
+              <button class="primary" @click="manageCodeRequests(item.courseId)">
+                ผู้ขอรหัส
+              </button>
               <button @click="openEditForm(item)">
                 แก้ไข
               </button>
@@ -434,8 +496,12 @@ onMounted(async () => {
           </div>
 
           <div class="form-group">
-            <label>รหัสรายวิชา</label>
-            <input v-model="form.courseCode" required />
+            <label>{{ form.courseType === 1 ? 'เลขอ้างอิง (ถ้ามี)' : 'รหัสรายวิชา' }}</label>
+            <input
+              v-model="form.courseCode"
+              :required="form.courseType === 0"
+              :placeholder="form.courseType === 1 ? 'เว้นว่างได้หากไม่มีเลขอ้างอิงจริง' : ''"
+            />
           </div>
 
           <div class="form-group">
