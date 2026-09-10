@@ -688,7 +688,7 @@ th {
   }
 
   .selected-course {
-    align-items: stretch;
+    align-items: stretch; 
     flex-direction: column;
   }
 }
