@@ -21,6 +21,8 @@ const canManage = computed(() =>
   (authStore.user?.roles ?? []).some((role) => role === 'Staff' || role === 'Admin'),
 )
 
+const isAdmin = computed(() => authStore.user?.roles?.includes('Admin') ?? false)
+
 const logout = async () => {
   authStore.logout()
   await router.push('/login')
@@ -37,24 +39,25 @@ const logout = async () => {
 
       <nav class="sidebar-nav">
         <div class="nav-section first">ภาพรวม</div>
-        <RouterLink to="/dashboard"><span class="nav-icon">⌂</span>หน้าหลัก</RouterLink>
+        <RouterLink to="/dashboard">หน้าหลัก</RouterLink>
 
-        <template v-if="canManage">
-          <div class="nav-section">ระบบจัดการหลักสูตร</div>
-          <RouterLink to="/curriculums"><span class="nav-icon">▤</span>หลักสูตรและโครงสร้าง</RouterLink>
-          <RouterLink to="/courses"><span class="nav-icon">◫</span>ข้อมูลรายวิชา</RouterLink>
-        </template>
+        <div class="nav-section">หลักสูตร</div>
+        <RouterLink to="/curriculums">หลักสูตรและโครงสร้าง</RouterLink>
 
-        <div class="nav-section">ระบบเปิดรายวิชา</div>
-        <RouterLink to="/course-code-requests"><span class="nav-icon">✎</span>ผู้ขอรหัสรายวิชา</RouterLink>
+        <div class="nav-section">ข้อมูลรายวิชา</div>
+        <div class="nav-subgroup">
+          <RouterLink to="/courses">รายวิชา</RouterLink>
+          <RouterLink to="/course-code-requests">การนำรายวิชาไปใช้</RouterLink>
+          <RouterLink v-if="canManage" to="/similarity-check">ตรวจสอบข้อมูลซ้ำหรือคล้ายคลึง</RouterLink>
+        </div>
 
-        <template v-if="canManage">
+        <div class="nav-section">การเทียบ</div>
+          <RouterLink to="/curriculum-transfers">เทียบรายวิชาหลักสูตรเก่า-ใหม่</RouterLink>
+          <RouterLink to="/short-course-transfers">คลังหน่วยกิตหลักสูตรระยะสั้น</RouterLink>
+
+        <template v-if="isAdmin">
           <div class="nav-section">ข้อมูลตั้งต้น</div>
-          <RouterLink to="/component-types"><span class="nav-icon">◇</span>หมวดวิชา</RouterLink>
-
-          <div class="nav-section">การเทียบ</div>
-          <RouterLink to="/curriculum-transfers"><span class="nav-icon">⇄</span>เทียบสาขาเก่า-ใหม่</RouterLink>
-          <RouterLink to="/short-course-transfers"><span class="nav-icon">↪</span>เทียบโอนระยะสั้น</RouterLink>
+          <RouterLink to="/component-types">หมวดวิชา</RouterLink>
         </template>
       </nav>
     </aside>
@@ -139,14 +142,6 @@ const logout = async () => {
   word-break: keep-all;
 }
 
-.nav-icon {
-  display: inline-grid;
-  width: 24px;
-  margin-right: 7px;
-  place-items: center;
-  color: #93c5fd;
-}
-
 .sidebar-nav a:hover {
   background: #1e293b;
   color: white;
@@ -171,6 +166,14 @@ const logout = async () => {
 
 .nav-section.first {
   margin-top: 0;
+}
+
+.nav-subgroup {
+  display: grid;
+  gap: 5px;
+  margin-left: 8px;
+  padding-left: 9px;
+  border-left: 2px solid #334155;
 }
 
 .app-main {

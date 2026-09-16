@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useAutoFilter } from '@/composables/useAutoFilter'
 import { shortCourseTransferService } from '@/services/shortCourseTransferService'
+import { useAuthStore } from '@/stores/auth'
 import { shortCourseLabel } from '@/utils/courseDisplay'
 import ShortCourseEditModal from '@/components/ShortCourseEditModal.vue'
 import type { ShortCourseTransferSourceSummary } from '@/models/short-course-transfer'
 
 const router = useRouter()
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.isStaff)
 const items = ref<ShortCourseTransferSourceSummary[]>([])
 const search = ref('')
 const status = ref<string | null>(null)
@@ -30,14 +33,26 @@ const load = async () => {
   loading.value = true
   error.value = ''
   try {
-    items.value = (await shortCourseTransferService.getSources({
-      search: search.value.trim() || null,
-      status: status.value,
-      sortBy: sortBy.value,
-      sortDirection: sortDirection.value,
-      pageIndex: 1,
-      pageSize: 100,
-    })).data.data
+    const pageSize = 100
+    const loadedItems: ShortCourseTransferSourceSummary[] = []
+    let pageIndex = 1
+    let totalCount = 0
+
+    do {
+      const response = await shortCourseTransferService.getSources({
+        search: search.value.trim() || null,
+        status: status.value,
+        sortBy: sortBy.value,
+        sortDirection: sortDirection.value,
+        pageIndex,
+        pageSize,
+      })
+      loadedItems.push(...response.data.data)
+      totalCount = response.data.totalCount
+      pageIndex += 1
+    } while (loadedItems.length < totalCount)
+
+    items.value = loadedItems
   } catch (reason) {
     error.value = apiError(reason, 'โหลดข้อมูลคลังหน่วยกิตไม่สำเร็จ')
   } finally {
@@ -89,13 +104,13 @@ onMounted(load)
         <p>เลือกหลักสูตร/รายวิชาระยะสั้นเพื่อดูรายวิชาปกติที่เทียบได้</p>
       </div>
       <div class="header-actions">
-        <button @click="createShortCourse">เพิ่มหลักสูตรระยะสั้น</button>
+        <button v-if="canManage" class="primary" @click="createShortCourse">เพิ่มหลักสูตรระยะสั้น</button>
       </div>
     </header>
 
     <p v-if="error" class="error notice">{{ error }}</p>
     <div class="filters">
-      <input v-model="search" type="search" placeholder="ค้นหา ID หรือชื่อหลักสูตรระยะสั้น" />
+      <input v-model="search" type="search" placeholder="ค้นหารหัสหรือชื่อหลักสูตรระยะสั้น" />
       <select v-model="status" @change="load">
         <option :value="null">ทุกสถานะ</option>
         <option>ACTIVE</option>
@@ -120,6 +135,7 @@ onMounted(load)
         <thead>
           <tr>
             <th>หลักสูตร/รายวิชาระยะสั้นต้นทาง</th>
+            <th>ปีหลักสูตร</th>
             <th>จำนวนรายวิชาที่เทียบได้</th>
             <th>รวมหน่วยกิตที่เทียบได้</th>
             <th>สถานะ</th>
@@ -132,6 +148,7 @@ onMounted(load)
               <strong>{{ sourceLabel(item) }}</strong>
               <small v-if="item.sourceCourseNameEn">{{ item.sourceCourseNameEn }}</small>
             </td>
+            <td>{{ item.sourceCourseYear || '-' }}</td>
             <td>{{ item.transferCourseCount }} รายวิชา</td>
             <td>{{ item.totalTransferCredits }} หน่วยกิต</td>
             <td>
@@ -143,21 +160,22 @@ onMounted(load)
               </small>
             </td>
             <td class="row-actions">
-              <button @click="viewSource(item.sourceCourseId)">ดูรายวิชา</button>
-              <button class="primary" @click="editShortCourse(item.sourceCourseId)">แก้ไขหลักสูตร</button>
+              <button class="primary" @click="viewSource(item.sourceCourseId)">ดูรายวิชา</button>
+               <button v-if="canManage" @click="editShortCourse(item.sourceCourseId)">แก้ไขหลักสูตร</button>
             </td>
           </tr>
           <tr v-if="!loading && !items.length">
-            <td colspan="5" class="empty">ยังไม่มีหลักสูตร/รายวิชาระยะสั้น</td>
+            <td colspan="6" class="empty">ยังไม่มีหลักสูตร/รายวิชาระยะสั้น</td>
           </tr>
           <tr v-if="loading">
-            <td colspan="5" class="empty">กำลังโหลดข้อมูล...</td>
+            <td colspan="6" class="empty">กำลังโหลดข้อมูล...</td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <ShortCourseEditModal
+      v-if="canManage"
       :open="editModalOpen"
       :course-id="editCourseId"
       @close="closeEditModal"

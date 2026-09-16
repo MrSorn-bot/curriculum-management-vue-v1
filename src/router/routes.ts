@@ -38,7 +38,7 @@ const routes = [
         name: 'curriculums',
         component: () => import('@/views/curriculum/CurriculumView.vue'),
         meta: {
-          roles: ['Staff', 'Admin'],
+          roles: ['User', 'Staff', 'Admin'],
         },
       },
       {
@@ -46,7 +46,7 @@ const routes = [
         name: 'majors',
         component: () => import('@/views/curriculum/major/MajorView.vue'),
         meta: {
-          roles: ['Staff', 'Admin'],
+          roles: ['User', 'Staff', 'Admin'],
         },
       },
       { path: 'majors/create', name: 'major-create', component: () => import('@/views/curriculum/major/MajorFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
@@ -55,7 +55,7 @@ const routes = [
         path: 'curriculums/:curriculumId/majors',
         name: 'curriculum-majors',
         component: () => import('@/views/curriculum/major/MajorView.vue'),
-        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
+        meta: { requiresAuth: true, roles: ['User', 'Staff', 'Admin'] },
       },
       { path: 'curriculums/:curriculumId/majors/create', name: 'curriculum-major-create', component: () => import('@/views/curriculum/major/MajorFormView.vue'), meta: { requiresAuth: true, roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
@@ -63,7 +63,7 @@ const routes = [
         name: 'component-types',
         component: () => import('@/views/master/component-type/ComponentTypeView.vue'),
         meta: {
-          roles: ['Staff', 'Admin'],
+          roles: ['Admin'],
         },
       },
       { 
@@ -71,7 +71,7 @@ const routes = [
         name: 'group-types',
         component: () => import('@/views/master/group-type/GroupTypeView.vue'),
         meta: {
-          roles: ['Staff', 'Admin'],
+          roles: ['Admin'],
         },
       },
       {
@@ -80,7 +80,7 @@ const routes = [
         component: () => import('@/views/master/group-type/GroupTypeView.vue'),
         meta: {
           requiresAuth: true,
-          roles: ['Staff', 'Admin'],
+          roles: ['Admin'],
         },
       },
       {
@@ -88,7 +88,7 @@ const routes = [
         name: 'component-groups',
         component: () => import('@/views/curriculum/major/component-group/ComponentGroupView.vue'),
         meta: {
-          roles: ['Staff', 'Admin'],
+          roles: ['User', 'Staff', 'Admin'],
         },
       },
       { path: 'component-groups/create', name: 'component-group-create', component: () => import('@/views/curriculum/major/component-group/ComponentGroupFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
@@ -106,13 +106,21 @@ const routes = [
         path: 'majors/:majorId/component-groups',
         name: 'major-component-groups',
         component: () => import('@/views/curriculum/major/component-group/ComponentGroupView.vue'),
-        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
+        meta: { requiresAuth: true, roles: ['User', 'Staff', 'Admin'] },
       },
       { path: 'majors/:majorId/component-groups/create', name: 'major-component-group-create', component: () => import('@/views/curriculum/major/component-group/ComponentGroupFormView.vue'), meta: { requiresAuth: true, roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'courses',
         name: 'courses',
         component: () => import('@/views/course/CourseView.vue'),
+        meta: {
+          roles: ['User', 'Staff', 'Admin'],
+        },
+      },
+      {
+        path: 'similarity-check',
+        name: 'similarity-check',
+        component: () => import('@/views/similarity/SimilarityCheckView.vue'),
         meta: {
           roles: ['Staff', 'Admin'],
         },
@@ -132,7 +140,7 @@ const routes = [
   name: 'component-courses',
   component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseView.vue'),
   meta: {
-    roles: ['Staff', 'Admin'],
+    roles: ['User', 'Staff', 'Admin'],
   },
 },
       { path: 'component-courses/create', name: 'component-course-create', component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseFormView.vue'), meta: { roles: ['Staff', 'Admin'], hideSidebar: true } },
@@ -140,32 +148,32 @@ const routes = [
         path: 'component-groups/:componentGroupId/courses',
         name: 'component-group-courses',
         component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseView.vue'),
-        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
+        meta: { requiresAuth: true, roles: ['User', 'Staff', 'Admin'] },
       },
       { path: 'component-groups/:componentGroupId/courses/create', name: 'component-group-course-create', component: () => import('@/views/curriculum/major/component-group/component-course/ComponentCourseFormView.vue'), meta: { requiresAuth: true, roles: ['Staff', 'Admin'], hideSidebar: true } },
       {
         path: 'curriculum-transfers',
         name: 'curriculum-transfers',
         component: () => import('@/views/transfer/curriculum-transfer/CurriculumTransferView.vue'),
-        meta: { roles: ['Staff', 'Admin'] },
+        meta: { roles: ['User', 'Staff', 'Admin'] },
       },
       {
         path: 'course-transfers',
         name: 'course-transfers',
         component: () => import('@/views/transfer/course-transfer/CourseTransferView.vue'),
-        meta: { roles: ['Staff', 'Admin'] },
+        meta: { roles: ['User', 'Staff', 'Admin'] },
       },
       {
         path: 'short-course-transfers',
         name: 'short-course-transfers',
         component: () => import('@/views/transfer/short-course-transfer/ShortCourseTransferView.vue'),
-        meta: { roles: ['Staff', 'Admin'] },
+        meta: { roles: ['User', 'Staff', 'Admin'] },
       },
       {
         path: 'short-course-transfers/source/:sourceCourseId',
         name: 'short-course-transfer-detail',
         component: () => import('@/views/transfer/short-course-transfer/ShortCourseTransferDetailView.vue'),
-        meta: { requiresAuth: true, roles: ['Staff', 'Admin'] },
+        meta: { requiresAuth: true, roles: ['User', 'Staff', 'Admin'] },
       },
     ],
   },

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
-import { CORE_GROUP_TYPES } from '@/constants/appConstants'
 import { curriculumService } from '@/services/curriculumService'
 import { majorService } from '@/services/majorService'
 import { useAutoFilter } from '@/composables/useAutoFilter'
@@ -28,10 +28,11 @@ const editingId = ref<number | null>(null)
 
 const search = ref('')
 const filterCurriculumId = ref<number | null>(null)
-const filterCoreGroupType = ref<number | null>(null)
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.isStaff)
 
 const contextualCurriculumId = computed(() => {
   const value = Number(route.params.curriculumId)
@@ -46,7 +47,6 @@ const contextCurriculum = computed(() =>
 
 const form = reactive<CreateMajorRequest>({
   curriculumId: 0,
-  coreGroupType: 0,
   majorNameTh: '',
   majorNameEn: null,
   description: null,
@@ -54,18 +54,13 @@ const form = reactive<CreateMajorRequest>({
   minTotalCredits: 0,
   status: 'ACTIVE',
   sortOrder: 1,
-  addGeneralEducationGroups: true,
 })
-
-const coreGroupLabel = (value: number) =>
-  CORE_GROUP_TYPES.find((item) => item.value === value)?.label ?? `ไม่ทราบประเภท (${value})`
 
 const nextSortOrder = computed(() => {
   const values = allMajors.value
     .filter(
       (item) =>
         item.curriculumId === form.curriculumId &&
-        item.coreGroupType === form.coreGroupType &&
         item.majorId !== editingId.value,
     )
     .map((item) => item.sortOrder)
@@ -90,7 +85,6 @@ const loadMajors = async () => {
     const response = await majorService.getAll({
       search: search.value || null,
       curriculumId: contextualCurriculumId.value ?? filterCurriculumId.value,
-      coreGroupType: filterCoreGroupType.value,
       pageIndex: 1,
       pageSize: 100,
     })
@@ -108,7 +102,6 @@ const resetForm = () => {
 
   Object.assign(form, {
     curriculumId: contextualCurriculumId.value ?? filterCurriculumId.value ?? 0,
-    coreGroupType: filterCoreGroupType.value ?? 0,
     majorNameTh: '',
     majorNameEn: null,
     description: null,
@@ -116,7 +109,6 @@ const resetForm = () => {
     minTotalCredits: 0,
     status: 'ACTIVE',
     sortOrder: 1,
-    addGeneralEducationGroups: true,
   })
 
   form.sortOrder = nextSortOrder.value
@@ -129,7 +121,6 @@ const openEditForm = (item: Major) => {
 
   Object.assign(form, {
     curriculumId: item.curriculumId,
-    coreGroupType: item.coreGroupType,
     majorNameTh: item.majorNameTh,
     majorNameEn: item.majorNameEn,
     description: item.description,
@@ -137,7 +128,6 @@ const openEditForm = (item: Major) => {
     minTotalCredits: item.minTotalCredits,
     status: item.status,
     sortOrder: item.sortOrder,
-    addGeneralEducationGroups: false,
   })
 
   isFormOpen.value = true
@@ -153,24 +143,18 @@ const submitForm = async () => {
     return
   }
 
-  if (form.coreGroupType < 0 || form.coreGroupType > 2) {
-    errorMessage.value = 'กรุณาเลือกประเภทกลุ่มแกน'
-    return
-  }
-
   try {
     await loadAllMajors()
 
     const isDuplicateSortOrder = allMajors.value.some(
       (item) =>
         item.curriculumId === form.curriculumId &&
-        item.coreGroupType === form.coreGroupType &&
         item.sortOrder === form.sortOrder &&
         item.majorId !== editingId.value,
     )
 
     if (isDuplicateSortOrder) {
-      errorMessage.value = 'ลำดับนี้ถูกใช้งานแล้วในหลักสูตรและกลุ่มแกนเดียวกัน'
+      errorMessage.value = 'ลำดับนี้ถูกใช้งานแล้วในหลักสูตรเดียวกัน'
       return
     }
 
@@ -249,7 +233,7 @@ onMounted(async () => {
           กลับไปหน้าหลักสูตร
         </button>
 
-        <button class="primary" type="button" @click="router.push({ path: '/majors/create', query: { curriculumId: contextualCurriculumId ?? filterCurriculumId ?? undefined } })">
+        <button v-if="canManage" class="primary" type="button" @click="router.push({ path: '/majors/create', query: { curriculumId: contextualCurriculumId ?? filterCurriculumId ?? undefined } })">
           เพิ่มสาขาวิชา
         </button>
       </div>
@@ -263,13 +247,6 @@ onMounted(async () => {
         </option>
       </select>
 
-      <select v-model.number="filterCoreGroupType" @change="loadMajors">
-        <option :value="null">ทุกกลุ่มแกน</option>
-        <option v-for="item in CORE_GROUP_TYPES" :key="item.value" :value="item.value">
-          {{ item.label }}
-        </option>
-      </select>
-
       <input v-model="search" placeholder="ค้นหาชื่อสาขาวิชา" @keyup.enter="loadMajors" />
     </div>
 
@@ -278,7 +255,6 @@ onMounted(async () => {
         <thead>
           <tr>
             <th v-if="!isContextual">หลักสูตร</th>
-            <th>กลุ่มแกน</th>
             <th>ชื่อสาขาวิชา</th>
             <th>ชื่ออังกฤษ</th>
             <th>หน่วยกิตขั้นต่ำ</th>
@@ -290,16 +266,15 @@ onMounted(async () => {
 
         <tbody>
           <tr v-if="loading">
-            <td :colspan="isContextual ? 7 : 8">กำลังโหลดข้อมูล...</td>
+            <td :colspan="isContextual ? 6 : 7">กำลังโหลดข้อมูล...</td>
           </tr>
 
           <tr v-else-if="!majors.length">
-            <td :colspan="isContextual ? 7 : 8">ไม่พบข้อมูล</td>
+            <td :colspan="isContextual ? 6 : 7">ไม่พบข้อมูล</td>
           </tr>
 
           <tr v-for="item in majors" :key="item.majorId">
             <td v-if="!isContextual">{{ item.curriculumNameTh }}</td>
-            <td>{{ coreGroupLabel(item.coreGroupType) }}</td>
             <td>{{ item.majorNameTh }}</td>
             <td>{{ item.majorNameEn || '-' }}</td>
             <td>{{ item.minTotalCredits }}</td>
@@ -307,15 +282,15 @@ onMounted(async () => {
             <td>{{ item.status }}</td>
             <td class="actions">
               <button class="primary" type="button" @click="manageGroups(item.majorId)">จัดการกลุ่ม</button>
-              <button type="button" @click="openEditForm(item)">แก้ไข</button>
-              <button class="danger" type="button" @click="remove(item.majorId)">ลบ</button>
+              <button v-if="canManage" type="button" @click="openEditForm(item)">แก้ไข</button>
+              <button v-if="canManage" class="danger" type="button" @click="remove(item.majorId)">ลบ</button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div v-if="isFormOpen" class="modal-backdrop">
+    <div v-if="canManage && isFormOpen" class="modal-backdrop">
       <form class="modal form-grid" @submit.prevent="submitForm">
         <h2 class="full">{{ editingId ? 'แก้ไข' : 'เพิ่ม' }}สาขาวิชา</h2>
 
@@ -332,15 +307,6 @@ onMounted(async () => {
         <p v-else class="full context-note">
           หลักสูตร: {{ contextCurriculum?.curriculumNameTh }}
         </p>
-
-        <label class="full">
-          กลุ่มแกน
-          <select v-model.number="form.coreGroupType" required @change="form.sortOrder = nextSortOrder">
-            <option v-for="item in CORE_GROUP_TYPES" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </option>
-          </select>
-        </label>
 
         <label class="full">
           ชื่อสาขาวิชาภาษาไทย
@@ -362,22 +328,13 @@ onMounted(async () => {
           <input v-model.number="form.sortOrder" type="number" min="0" required />
         </label>
 
-        <div class="status-auto-row full">
-          <label class="status-field">
-            สถานะ
-            <select v-model="form.status">
-              <option>ACTIVE</option>
-              <option>INACTIVE</option>
-            </select>
-          </label>
-
-          <label v-if="!editingId" class="auto-ge-box">
-            <input v-model="form.addGeneralEducationGroups" type="checkbox" />
-            <span>เพิ่มหมวดวิชาศึกษาทั่วไปให้อัตโนมัติ</span>
-          </label>
-
-          <div v-else></div>
-        </div>
+        <label class="full">
+          สถานะ
+          <select v-model="form.status">
+            <option>ACTIVE</option>
+            <option>INACTIVE</option>
+          </select>
+        </label>
 
         <label class="full">
           รายละเอียด
@@ -529,43 +486,4 @@ td {
   border-radius: 10px;
 }
 
-.status-auto-row {
-  grid-column: span 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  align-items: end;
-}
-
-.status-field {
-  display: grid;
-  gap: 6px;
-}
-
-.auto-ge-box {
-  display: flex !important;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #f8fafc;
-  font-weight: 600;
-}
-
-.auto-ge-box input {
-  width: auto;
-  margin: 0;
-}
-
-.auto-ge-box span {
-  line-height: 1.4;
-}
-
-@media (max-width: 720px) {
-  .status-auto-row {
-    grid-template-columns: 1fr;
-  }
-}
 </style>

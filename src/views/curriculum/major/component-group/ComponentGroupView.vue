@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
-import { CORE_GROUP_TYPES } from '@/constants/appConstants'
 import { curriculumService } from '@/services/curriculumService'
 import { componentTypeService } from '@/services/componentTypeService'
 import { majorService } from '@/services/majorService'
@@ -19,6 +19,8 @@ import type { ComponentGroup, CreateComponentGroupRequest } from '@/models/compo
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.isStaff)
 
 const curriculums = ref<Curriculum[]>([])
 const majors = ref<Major[]>([])
@@ -45,7 +47,6 @@ const isFormOpen = ref(false)
 const editingId = ref<number | null>(null)
 
 const filterCurriculumId = ref<number | null>(null)
-const filterCoreGroupType = ref<number | null>(null)
 const filterMajorId = ref<number | null>(null)
 const filterGroupTypeId = ref<number | null>(null)
 const filterComponentTypeId = ref<number | null>(null)
@@ -127,14 +128,12 @@ const loadMasters = async () => {
 
 const loadMajors = async (
   curriculumId: number | null,
-  coreGroupType: number | null,
   target: typeof majors,
 ) => {
   target.value = curriculumId
     ? (
         await majorService.getAll({
           curriculumId,
-          coreGroupType,
           pageIndex: 1,
           pageSize: 100,
         })
@@ -150,7 +149,6 @@ const loadItems = async () => {
   try {
     const response = await componentGroupService.getAll({
       curriculumId: isContextual.value ? null : filterCurriculumId.value,
-      coreGroupType: isContextual.value ? null : filterCoreGroupType.value,
       majorId: contextualMajorId.value ?? filterMajorId.value,
       componentTypeId: filterComponentTypeId.value,
       groupTypeId: filterGroupTypeId.value,
@@ -192,13 +190,7 @@ const loadExistingForMajor = async (majorId: number) => {
 
 const onFilterCurriculum = async () => {
   filterMajorId.value = null
-  await loadMajors(filterCurriculumId.value, filterCoreGroupType.value, majors)
-  await loadItems()
-}
-
-const onFilterCoreGroupType = async () => {
-  filterMajorId.value = null
-  await loadMajors(filterCurriculumId.value, filterCoreGroupType.value, majors)
+  await loadMajors(filterCurriculumId.value, majors)
   await loadItems()
 }
 
@@ -228,7 +220,7 @@ const onFormCurriculum = async () => {
   existingForFormMajor.value = []
   selectedGroupItems.value = {}
 
-  await loadMajors(formCurriculumId.value || null, null, formMajors)
+  await loadMajors(formCurriculumId.value || null, formMajors)
 }
 
 const onFormMajorChange = async () => {
@@ -298,7 +290,7 @@ const openEdit = async (item: ComponentGroup) => {
   selectedGroupItems.value = {}
 
   formCurriculumId.value = item.curriculumId
-  await loadMajors(item.curriculumId, null, formMajors)
+  await loadMajors(item.curriculumId, formMajors)
 
   editComponentTypeId.value = item.componentTypeId
 
@@ -535,7 +527,6 @@ const clearFilters = async () => {
 
   if (!isContextual.value) {
     filterCurriculumId.value = null
-    filterCoreGroupType.value = null
     filterMajorId.value = null
     majors.value = []
   }
@@ -584,7 +575,7 @@ onMounted(async () => {
         >
           กลับไปหน้าสาขา
         </button>
-        <button class="primary" type="button" @click="openCreate">เพิ่มกลุ่มวิชา</button>
+        <button v-if="canManage" class="primary" type="button" @click="openCreate">เพิ่มกลุ่มวิชา</button>
       </div>
     </div>
 
@@ -595,13 +586,6 @@ onMounted(async () => {
         <option :value="null">ทุกหลักสูตร</option>
         <option v-for="item in curriculums" :key="item.curriculumId" :value="item.curriculumId">
           {{ item.curriculumNameTh }}
-        </option>
-      </select>
-
-      <select v-if="!isContextual" v-model.number="filterCoreGroupType" @change="onFilterCoreGroupType">
-        <option :value="null">ทุกกลุ่มแกน</option>
-        <option v-for="item in CORE_GROUP_TYPES" :key="item.value" :value="item.value">
-          {{ item.label }}
         </option>
       </select>
 
@@ -675,15 +659,15 @@ onMounted(async () => {
               <button class="primary" type="button" @click="manageCourses(item.componentGroupId)">
                 จัดการรายวิชา
               </button>
-              <button type="button" @click="openEdit(item)">แก้ไข</button>
-              <button class="danger" type="button" @click="remove(item.componentGroupId)">ลบ</button>
+              <button v-if="canManage" type="button" @click="openEdit(item)">แก้ไข</button>
+              <button v-if="canManage" class="danger" type="button" @click="remove(item.componentGroupId)">ลบ</button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div v-if="isFormOpen" class="modal-backdrop">
+    <div v-if="canManage && isFormOpen" class="modal-backdrop">
       <form class="modal" @submit.prevent="submit">
         <div class="modal-header">
           <h2>{{ editingId ? 'แก้ไขกลุ่มวิชา' : 'เพิ่มกลุ่มวิชา' }}</h2>

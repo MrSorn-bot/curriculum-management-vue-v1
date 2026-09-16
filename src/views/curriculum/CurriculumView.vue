@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { curriculumService } from '@/services/curriculumService'
 import { useAppAlert } from '@/composables/useAppAlert'
 import { useAutoFilter } from '@/composables/useAutoFilter'
+import { useAuthStore } from '@/stores/auth'
 import ComponentGroupAssignModal from '@/components/ComponentGroupAssignModal.vue'
 import type {
   Curriculum,
@@ -12,6 +13,8 @@ import type {
 } from '@/models/curriculum'
 
 const curriculums = ref<Curriculum[]>([])
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.isStaff)
 const router = useRouter()
 const loading = ref(false)
 const errorMessage = ref('')
@@ -163,7 +166,7 @@ onMounted(() => {
         <p>ข้อมูลหลักสูตรภายในคณะ</p>
       </div>
 
-      <button class="primary" @click="openCreateForm">
+      <button v-if="canManage" class="primary" @click="openCreateForm">
         เพิ่มหลักสูตร
       </button>
     </div>
@@ -214,8 +217,8 @@ onMounted(() => {
             </td>
             <td class="actions">
               <button class="primary" @click="manageMajors(item.curriculumId)">จัดการสาขา</button>
-              <button @click="openEditForm(item)">แก้ไข</button>
-              <button class="danger" @click="deleteCurriculum(item.curriculumId)">
+              <button v-if="canManage" @click="openEditForm(item)">แก้ไข</button>
+              <button v-if="canManage" class="danger" @click="deleteCurriculum(item.curriculumId)">
                 ลบ
               </button>
             </td>
@@ -223,9 +226,9 @@ onMounted(() => {
         </tbody>
       </table>
     </div>
-    <ComponentGroupAssignModal :open="!!assigningCurriculum" :curriculum="assigningCurriculum" @close="assigningCurriculum = null" />
+    <ComponentGroupAssignModal v-if="canManage" :open="!!assigningCurriculum" :curriculum="assigningCurriculum" @close="assigningCurriculum = null" />
 
-    <div v-if="isFormOpen" class="modal-backdrop">
+    <div v-if="canManage && isFormOpen" class="modal-backdrop">
       <div class="modal">
         <div class="modal-header">
           <h2>{{ editingId ? 'แก้ไขหลักสูตร' : 'เพิ่มหลักสูตร' }}</h2>

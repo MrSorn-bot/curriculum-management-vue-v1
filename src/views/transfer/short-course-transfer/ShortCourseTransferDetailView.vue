@@ -7,12 +7,15 @@ import ShortCourseEditModal from '@/components/ShortCourseEditModal.vue'
 import { useAutoFilter } from '@/composables/useAutoFilter'
 import { courseService } from '@/services/courseService'
 import { shortCourseTransferService } from '@/services/shortCourseTransferService'
+import { useAuthStore } from '@/stores/auth'
 import { shortCourseLabel } from '@/utils/courseDisplay'
 import type { Course } from '@/models/course'
 import type { ShortCourseTransfer } from '@/models/short-course-transfer'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.isStaff)
 const sourceCourseId = computed(() => Number(route.params.sourceCourseId))
 const source = ref<Course | null>(null)
 const items = ref<ShortCourseTransfer[]>([])
@@ -26,6 +29,13 @@ const modalOpen = ref(false)
 const editingItem = ref<ShortCourseTransfer | null>(null)
 const editCourseId = ref<number | null>(null)
 const editModalOpen = ref(false)
+
+const transferCourseCount = computed(() =>
+  new Set(items.value.map((item) => item.targetCourseId)).size,
+)
+const totalTransferCredits = computed(() =>
+  items.value.reduce((total, item) => total + item.transferCredits, 0),
+)
 
 const fixedSource = computed(() => source.value ? {
   sourceCourseId: source.value.courseId,
@@ -65,15 +75,27 @@ const loadItems = async () => {
   if (!Number.isInteger(sourceCourseId.value) || sourceCourseId.value <= 0) return
   loading.value = true
   try {
-    items.value = (await shortCourseTransferService.getAll({
-      sourceCourseId: sourceCourseId.value,
-      search: search.value.trim() || null,
-      status: status.value,
-      sortBy: sortBy.value,
-      sortDirection: sortDirection.value,
-      pageIndex: 1,
-      pageSize: 100,
-    })).data.data
+    const pageSize = 100
+    const loadedItems: ShortCourseTransfer[] = []
+    let pageIndex = 1
+    let totalCount = 0
+
+    do {
+      const response = await shortCourseTransferService.getAll({
+        sourceCourseId: sourceCourseId.value,
+        search: search.value.trim() || null,
+        status: status.value,
+        sortBy: sortBy.value,
+        sortDirection: sortDirection.value,
+        pageIndex,
+        pageSize,
+      })
+      loadedItems.push(...response.data.data)
+      totalCount = response.data.totalCount
+      pageIndex += 1
+    } while (loadedItems.length < totalCount)
+
+    items.value = loadedItems
   } catch (reason) {
     error.value = apiError(reason, 'โหลดรายวิชาที่เทียบได้ไม่สำเร็จ')
   } finally {
@@ -149,12 +171,17 @@ onMounted(load)
       </div>
       <div class="header-actions">
         <button @click="router.push({ name: 'short-course-transfers' })">กลับ</button>
-        <button :disabled="!fixedSource" @click="editShortCourse">แก้ไขหลักสูตร</button>
-        <button class="primary" :disabled="!fixedSource" @click="openCreate">เพิ่มรายวิชาที่เทียบได้</button>
+        <button v-if="canManage" :disabled="!fixedSource" @click="editShortCourse">แก้ไขหลักสูตร</button>
+        <button v-if="canManage" class="primary" :disabled="!fixedSource" @click="openCreate">เพิ่มรายวิชาที่เทียบได้</button>
       </div>
     </header>
 
     <p v-if="error" class="error notice">{{ error }}</p>
+
+    <div class="summary" aria-live="polite">
+      <span>เทียบได้ <strong>{{ transferCourseCount }}</strong> รายวิชา</span>
+      <span>รวมหน่วยกิตที่เทียบได้ <strong>{{ totalTransferCredits }}</strong> หน่วยกิต</span>
+    </div>
 
     <div class="filters">
       <input v-model="search" type="search" placeholder="ค้นหา ID รหัส หรือชื่อรายวิชาปกติ" />
@@ -198,8 +225,8 @@ onMounted(load)
             <td>{{ item.transferCredits }}</td>
             <td>{{ item.status }}</td>
             <td class="row-actions">
-              <button @click="edit(item)">แก้ไข</button>
-              <button class="danger" @click="remove(item.shortCourseTransferId)">ลบ</button>
+              <button v-if="canManage" @click="edit(item)">แก้ไข</button>
+              <button v-if="canManage" class="danger" @click="remove(item.shortCourseTransferId)">ลบ</button>
             </td>
           </tr>
           <tr v-if="!loading && !items.length">
@@ -213,6 +240,7 @@ onMounted(load)
     </div>
 
     <ShortCourseTransferModal
+      v-if="canManage"
       :open="modalOpen"
       :fixed-source="fixedSource"
       :editing-item="editingItem"
@@ -220,6 +248,7 @@ onMounted(load)
       @saved="loadItems"
     />
     <ShortCourseEditModal
+      v-if="canManage"
       :open="editModalOpen"
       :course-id="editCourseId"
       @close="closeEditModal"
@@ -229,5 +258,5 @@ onMounted(load)
 </template>
 
 <style scoped>
-header,.header-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{margin:0}header p{margin:6px 0 0;color:#64748b}.filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.filters input{flex:2 1 280px}.filters select{flex:1 1 150px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:12px;border:1px solid #e2e8f0;text-align:left;vertical-align:top}td:first-child strong,td:first-child small{display:block}td:first-child small{margin-top:4px;color:#64748b}button{padding:8px 12px;border:0;border-radius:8px;margin-left:5px;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.primary{background:#2563eb;color:#fff}.danger{background:#ef4444;color:#fff}.error{color:#dc2626}.notice{margin:14px 0;padding:12px;border-radius:10px;background:#fff}.empty{text-align:center;color:#64748b;padding:18px}.row-actions{white-space:nowrap}@media(max-width:760px){header{align-items:flex-start;flex-direction:column}.header-actions{flex-wrap:wrap}.row-actions{white-space:normal}}
+header,.header-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{margin:0}header p{margin:6px 0 0;color:#64748b}.summary{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.summary span{padding:10px 14px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#334155}.filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.filters input{flex:2 1 280px}.filters select{flex:1 1 150px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:12px;border:1px solid #e2e8f0;text-align:left;vertical-align:top}td:first-child strong,td:first-child small{display:block}td:first-child small{margin-top:4px;color:#64748b}button{padding:8px 12px;border:0;border-radius:8px;margin-left:5px;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.primary{background:#2563eb;color:#fff}.danger{background:#ef4444;color:#fff}.error{color:#dc2626}.notice{margin:14px 0;padding:12px;border-radius:10px;background:#fff}.empty{text-align:center;color:#64748b;padding:18px}.row-actions{white-space:nowrap}@media(max-width:760px){header{align-items:flex-start;flex-direction:column}.header-actions{flex-wrap:wrap}.row-actions{white-space:normal}}
 </style>

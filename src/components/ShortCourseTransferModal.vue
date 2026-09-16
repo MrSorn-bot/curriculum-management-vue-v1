@@ -86,7 +86,7 @@ const loadSources = async () => {
       courseType: 1,
       search: sourceSearch.value.trim() || null,
       pageIndex: 1,
-      pageSize: 100,
+      pageSize: 20,
     })).data.data
   } catch (reason) {
     error.value = apiError(reason, 'ค้นหาหลักสูตร/รายวิชาระยะสั้นไม่สำเร็จ')
@@ -117,7 +117,9 @@ const loadTargetOptions = async () => {
 const initialize = async () => {
   error.value = ''
   sourceSearch.value = props.initialSource ? String(props.initialSource.sourceCourseId) : ''
-  targetSearch.value = ''
+  targetSearch.value = props.editingItem
+    ? String(props.editingItem.targetCourseId)
+    : ''
   bulkStatus.value = 'ACTIVE'
   targetOptions.value = []
   clearSelected()

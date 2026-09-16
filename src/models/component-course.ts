@@ -3,6 +3,7 @@ import type { BaseQueryParams, EntityStatus } from './common'
 export interface ComponentCourse {
   componentGroupId: number
   courseId: number
+  courseYear: number | null
 
   courseCode: string
   courseNameTh: string
@@ -32,7 +33,6 @@ export interface ComponentCourse {
   curriculumId: number
   curriculumCode: string
   curriculumNameTh: string
-  coreGroupType: number
 }
 
 export interface CreateComponentCourseRequest {
@@ -47,12 +47,12 @@ export interface ComponentCourseKey {
 
 export interface ComponentCourseQueryParams extends BaseQueryParams {
   curriculumId?: number | null
-  coreGroupType?: number | null
   majorId?: number | null
   componentTypeId?: number | null
   groupTypeId?: number | null
   componentGroupId?: number | null
   courseId?: number | null
+  courseYear?: number | null
   ownerMajorId?: number | null
   credit?: number | null
   status?: EntityStatus | string | null

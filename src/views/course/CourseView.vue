@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { courseService } from '@/services/courseService'
 import { useAutoFilter } from '@/composables/useAutoFilter'
 import { useAppAlert } from '@/composables/useAppAlert'
+import { useAuthStore } from '@/stores/auth'
 import { majorService } from '@/services/majorService'
-import { courseReference, isPlaceholderShortCourseCode } from '@/utils/courseDisplay'
+import { courseReference } from '@/utils/courseDisplay'
 
 import type {
   Course,
@@ -16,6 +17,8 @@ import type {
 import type { Major } from '@/models/major'
 
 const courses = ref<Course[]>([])
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.isStaff)
 const route = useRoute()
 const router = useRouter()
 const majors = ref<Major[]>([])
@@ -34,12 +37,8 @@ const editingId = ref<number | null>(null)
 const search = ref('')
 const filterOwnerMajorId = ref<number | null>(null)
 const filterStatus = ref<string | null>(null)
-const filterCourseType = ref<0 | 1 | null>(null)
-
-const courseTypeOptions = [
-  { value: 0 as const, label: 'รายวิชาปกติ' },
-  { value: 1 as const, label: 'รายวิชา/หลักสูตรระยะสั้น' },
-]
+const filterCourseYear = ref<number | null>(null)
+const courseYears = ref<number[]>([])
 
 const form = reactive<CreateCourseRequest>({
   ownerMajorId: null,
@@ -47,6 +46,7 @@ const form = reactive<CreateCourseRequest>({
   courseCode: '',
   courseNameTh: '',
   courseNameEn: null,
+  courseYear: null,
 
   credit: 0,
   lectureHours: 0,
@@ -78,12 +78,16 @@ const loadCourses = async () => {
       search: search.value || null,
       ownerMajorId: filterOwnerMajorId.value,
       status: filterStatus.value,
-      courseType: filterCourseType.value,
+      courseType: 0,
+      courseYear: filterCourseYear.value,
       pageIndex: 1,
       pageSize: 100,
     })
 
     courses.value = response.data.data
+    courseYears.value = [...new Set(courses.value
+      .map((course) => course.courseYear)
+      .filter((year): year is number => year !== null))].sort((a, b) => b - a)
   } catch {
     errorMessage.value = 'โหลดข้อมูลรายวิชาไม่สำเร็จ'
   } finally {
@@ -99,6 +103,7 @@ const resetForm = () => {
   form.courseCode = ''
   form.courseNameTh = ''
   form.courseNameEn = null
+  form.courseYear = null
 
   form.credit = 0
   form.lectureHours = 0
@@ -118,10 +123,7 @@ const openCreateForm = () => {
 
 const openFormFromQuery = async () => {
   if (route.query.create === 'true') {
-    await router.replace({
-      path: '/courses/create',
-      query: route.query.courseType === '1' ? { courseType: '1' } : undefined,
-    })
+    await router.replace('/courses/create')
     return
   }
 
@@ -150,11 +152,10 @@ const openEditForm = (item: Course) => {
 
   form.ownerMajorId = item.ownerMajorId
 
-  form.courseCode = item.courseType === 1 && isPlaceholderShortCourseCode(item.courseCode)
-    ? null
-    : item.courseCode
+  form.courseCode = item.courseCode
   form.courseNameTh = item.courseNameTh
   form.courseNameEn = item.courseNameEn
+  form.courseYear = item.courseYear
 
   form.credit = item.credit
   form.lectureHours = item.lectureHours
@@ -186,21 +187,15 @@ const getOwnerName = (item: Course) => {
   return '-'
 }
 
-const getCourseTypeLabel = (value: 0 | 1) => {
-  const option = courseTypeOptions.find((item) => item.value === value)
-
-  return option?.label ?? '-'
-}
-
 const validateForm = () => {
   const normalizedCourseCode = form.courseCode?.trim() || null
-  if (form.courseType === 0 && !normalizedCourseCode) {
+  if (!normalizedCourseCode) {
     errorMessage.value = 'กรุณากรอกรหัสรายวิชา'
     return false
   }
 
-  if (form.courseType === 1 && isPlaceholderShortCourseCode(normalizedCourseCode)) {
-    errorMessage.value = 'ห้ามใช้เลข 0, 1 หรือ 2 เป็นรหัสชั่วคราว หากไม่มีเลขอ้างอิงจริงให้เว้นว่าง'
+  if (form.courseYear !== null && (!Number.isInteger(form.courseYear) || form.courseYear < 2400 || form.courseYear > 2700)) {
+    errorMessage.value = 'ปีรายวิชาต้องอยู่ระหว่าง 2400-2700'
     return false
   }
 
@@ -213,12 +208,13 @@ const validateForm = () => {
     return (
       normalizedCourseCode !== null &&
       item.courseCode?.trim() === normalizedCourseCode &&
+      item.courseYear === form.courseYear &&
       item.courseId !== editingId.value
     )
   })
 
   if (isDuplicateCourseCode) {
-    errorMessage.value = 'รหัสรายวิชานี้มีอยู่แล้ว'
+    errorMessage.value = 'รหัสรายวิชานี้มีอยู่แล้วสำหรับปีรายวิชาที่ระบุ'
     return false
   }
 
@@ -232,6 +228,7 @@ const buildPayload = (): CreateCourseRequest | UpdateCourseRequest => {
     courseCode: form.courseCode?.trim() || null,
     courseNameTh: form.courseNameTh.trim(),
     courseNameEn: form.courseNameEn?.trim() || null,
+    courseYear: form.courseYear,
 
     credit: form.credit,
     lectureHours: form.lectureHours,
@@ -242,7 +239,7 @@ const buildPayload = (): CreateCourseRequest | UpdateCourseRequest => {
     descriptionEn: form.descriptionEn?.trim() || null,
 
     status: form.status,
-    courseType: form.courseType,
+    courseType: 0,
   }
 }
 
@@ -303,7 +300,7 @@ onMounted(async () => {
         <p>ข้อมูลรายวิชา รหัสรายวิชา หน่วยกิต และคำอธิบายรายวิชา</p>
       </div>
 
-      <button class="primary" @click="openCreateForm">
+      <button v-if="canManage" class="primary" @click="openCreateForm">
         เพิ่มรายวิชา
       </button>
     </div>
@@ -321,22 +318,15 @@ onMounted(async () => {
         </option>
       </select>
 
-        <select v-model.number="filterCourseType" @change="loadCourses">
-        <option :value="null">ทุกประเภทวิชา</option>
-
-        <option
-          v-for="item in courseTypeOptions"
-          :key="item.value"
-          :value="item.value"
-        >
-          {{ item.label }}
-        </option>
-      </select>
-
       <select v-model="filterStatus" @change="loadCourses">
         <option :value="null">ทุกสถานะ</option>
         <option value="ACTIVE">ACTIVE</option>
         <option value="INACTIVE">INACTIVE</option>
+      </select>
+
+      <select v-model.number="filterCourseYear" @change="loadCourses">
+        <option :value="null">ทุกปี</option>
+        <option v-for="year in courseYears" :key="year" :value="year">{{ year }}</option>
       </select>
 
       <input
@@ -360,7 +350,7 @@ onMounted(async () => {
             <th>หน่วยกิต</th>
             <th>ชั่วโมง</th>
             <th>เจ้าของรายวิชา</th>
-            <th>ประเภท</th>
+            <th>ปีรายวิชา</th>
             <th>สถานะ</th>
             <th class="actions">จัดการ</th>
           </tr>
@@ -395,7 +385,7 @@ onMounted(async () => {
 
             <td>{{ getOwnerName(item) }}</td>
 
-            <td>{{ getCourseTypeLabel(item.courseType) }}</td>
+            <td>{{ item.courseYear || '-' }}</td>
 
             <td>
               <span class="status">
@@ -405,13 +395,13 @@ onMounted(async () => {
 
             <td class="actions">
               <button class="primary" @click="manageCodeRequests(item.courseId)">
-                ผู้ขอรหัส
+                การนำไปใช้
               </button>
-              <button @click="openEditForm(item)">
+              <button v-if="canManage" @click="openEditForm(item)">
                 แก้ไข
               </button>
 
-              <button class="danger" @click="deleteCourse(item.courseId)">
+              <button v-if="canManage" class="danger" @click="deleteCourse(item.courseId)">
                 ลบ
               </button>
             </td>
@@ -420,7 +410,7 @@ onMounted(async () => {
       </table>
     </div>
 
-    <div v-if="isFormOpen" class="modal-backdrop">
+    <div v-if="canManage && isFormOpen" class="modal-backdrop">
       <div class="modal">
         <div class="modal-header">
           <h2>{{ editingId ? 'แก้ไขรายวิชา' : 'เพิ่มรายวิชา' }}</h2>
@@ -450,26 +440,13 @@ onMounted(async () => {
           </div>
 
           <div class="form-group">
-            <label>{{ form.courseType === 1 ? 'เลขอ้างอิง (ถ้ามี)' : 'รหัสรายวิชา' }}</label>
-            <input
-              v-model="form.courseCode"
-              :required="form.courseType === 0"
-              :placeholder="form.courseType === 1 ? 'เว้นว่างได้หากไม่มีเลขอ้างอิงจริง' : ''"
-            />
+            <label>รหัสรายวิชา</label>
+            <input v-model="form.courseCode" required />
           </div>
 
           <div class="form-group">
-            <label>ประเภทวิชา</label>
-
-            <select v-model.number="form.courseType">
-              <option
-                v-for="item in courseTypeOptions"
-                :key="item.value"
-                :value="item.value"
-              >
-                {{ item.label }}
-              </option>
-            </select>
+            <label>ปีรายวิชา</label>
+            <input v-model.number="form.courseYear" type="number" min="2400" max="2700" placeholder="เช่น 2569" />
           </div>
 
           <div class="form-group full">

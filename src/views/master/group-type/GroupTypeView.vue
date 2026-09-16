@@ -46,23 +46,7 @@ const form = reactive<CreateGroupTypeRequest>({
   sortOrder: 1,
 })
 
-const groupTypePresets = [
-  'กลุ่มวิชาพัฒนาคุณภาพชีวิตและการอยู่ดีมีสุข',
-  'กลุ่มวิชาภาษาและการสื่อสาร',
-  'กลุ่มวิชาการสื่อสารอย่างสร้างสรรค์',
-  'กลุ่มวิชาความเป็นพลเมืองที่มีคุณค่า',
-  'กลุ่มวิชาเทคโนโลยีเพื่อชุมชนและผู้ประกอบการสมัยใหม่',
-  'กลุ่มวิชาแกนวิทยาศาสตร์ธรรมชาติ',
-  'กลุ่มวิชาแกนวิทยาศาสตร์ประยุกต์',
-  'กลุ่มวิชาเอก',
-  'กลุ่มวิชาเอกบังคับ',
-  'กลุ่มวิชาเอกเลือก',
-  'กลุ่มวิชาฝึกประสบการณ์วิชาชีพ',
-  'กลุ่มวิชาสหกิจศึกษา',
-  'กลุ่มวิชาฝึกประสบการณ์วิชาชีพ หรือสหกิจศึกษา',
-  'กลุ่มวิชาเลือกเสรี',
-  'ไม่มีกลุ่มย่อย',
-]
+
 
 const loadComponentTypes = async () => {
   const response = await componentTypeService.getAll({
@@ -367,25 +351,9 @@ onMounted(async () => {
               placeholder="เช่น กลุ่มวิชาเอกบังคับ"
             />
 
-            <datalist id="group-type-presets">
-              <option
-                v-for="name in groupTypePresets"
-                :key="name"
-                :value="name"
-              />
-            </datalist>
           </div>
 
-          <div class="preset-box full">
-            <button
-              v-for="name in groupTypePresets"
-              :key="name"
-              type="button"
-              @click="applyPresetName(name)"
-            >
-              {{ name }}
-            </button>
-          </div>
+       
 
           <div class="form-group">
             <label>ลำดับ</label>

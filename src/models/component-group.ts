@@ -7,7 +7,6 @@ export interface ComponentGroup {
   curriculumId: number
   curriculumCode: string
   curriculumNameTh: string
-  coreGroupType: number
   componentTypeId: number
   componentTypeNameTh: string
   groupTypeId: number
@@ -27,7 +26,6 @@ export type UpdateComponentGroupRequest = CreateComponentGroupRequest
 
 export interface ComponentGroupQueryParams extends BaseQueryParams {
   curriculumId?: number | null
-  coreGroupType?: number | null
   majorId?: number | null
   componentTypeId?: number | null
   groupTypeId?: number | null

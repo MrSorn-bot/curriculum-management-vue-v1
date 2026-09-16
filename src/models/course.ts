@@ -9,6 +9,7 @@ export interface Course {
   courseCode: string | null
   courseNameTh: string
   courseNameEn: string | null
+  courseYear: number | null
 
   credit: number
   lectureHours: number
@@ -19,7 +20,7 @@ export interface Course {
   descriptionEn: string | null
 
   status: EntityStatus | string
-  courseType: 0 | 1
+  courseType: 0 | 1 
 }
 
 export interface CreateCourseRequest {
@@ -28,6 +29,7 @@ export interface CreateCourseRequest {
   courseCode: string | null
   courseNameTh: string
   courseNameEn: string | null
+  courseYear: number | null
 
   credit: number
   lectureHours: number
@@ -47,6 +49,7 @@ export interface UpdateCourseRequest {
   courseCode: string | null
   courseNameTh: string
   courseNameEn: string | null
+  courseYear: number | null
 
   credit: number
   lectureHours: number
@@ -64,4 +67,5 @@ export interface CourseQueryParams extends BaseQueryParams {
   ownerMajorId?: number | null
   status?: EntityStatus | string | null
   courseType?: 0 | 1 | null
+  courseYear?: number | null
 }

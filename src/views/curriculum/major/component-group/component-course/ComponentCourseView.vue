@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 import { componentGroupService } from '@/services/componentGroupService'
 import { componentCourseService } from '@/services/componentCourseService'
@@ -16,6 +17,8 @@ import type { Major } from '@/models/major'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.isStaff)
 
 const componentGroups = ref<ComponentGroup[]>([])
 const courses = ref<Course[]>([])
@@ -23,10 +26,14 @@ const majors = ref<Major[]>([])
 const items = ref<ComponentCourse[]>([])
 
 const filterComponentGroupId = ref<number | null>(null)
-const filterCourseType = ref<0 | 1 | null>(null)
+const filterCourseType = ref<0 | 1 | null>(0)
 const filterOwnerMajorId = ref<number | null>(null)
 const filterCredit = ref<number | null>(null)
 const filterStatus = ref<string | null>(null)
+const filterCourseYear = ref<number | null>(null)
+const courseYears = computed(() => [...new Set(courses.value
+  .map((course) => course.courseYear)
+  .filter((year): year is number => year !== null))].sort((a, b) => b - a))
 const search = ref('')
 
 const sortBy = ref<'courseCode' | 'courseNameTh' | 'credit' | 'courseType'>('courseCode')
@@ -106,10 +113,6 @@ const remainingCredit = computed(() => {
   return Math.max(groupCreditLimit.value - totalCreditAfterAdd.value, 0)
 })
 
-const isOverGroupCreditLimit = computed(() => {
-  return groupCreditLimit.value > 0 && totalCreditAfterAdd.value > groupCreditLimit.value
-})
-
 const modalCourses = computed(() => {
   const keyword = modalSearch.value.trim().toLowerCase()
 
@@ -163,6 +166,7 @@ const loadMasters = async () => {
       pageSize: 100,
     }),
     courseService.getAll({
+      courseType: 0,
       pageIndex: 1,
       pageSize: 500,
     }),
@@ -189,6 +193,7 @@ const loadItems = async () => {
       ownerMajorId: filterOwnerMajorId.value,
       credit: filterCredit.value,
       status: filterStatus.value,
+      courseYear: filterCourseYear.value,
       search: search.value || null,
       sortBy: sortBy.value,
       sortDirection: sortDirection.value,
@@ -275,18 +280,6 @@ const isCourseSelected = (courseId: number) => {
   return selectedCourseIds.value.includes(courseId)
 }
 
-const wouldExceedLimit = (course: Course) => {
-  if (isAlreadyAdded(course.courseId) || isCourseSelected(course.courseId)) {
-    return false
-  }
-
-  if (groupCreditLimit.value <= 0) {
-    return false
-  }
-
-  return existingCreditTotal.value + selectedCreditTotal.value + Number(course.credit ?? 0) > groupCreditLimit.value
-}
-
 const toggleCourse = (courseId: number, checked: boolean) => {
   if (isAlreadyAdded(courseId)) return
 
@@ -296,11 +289,6 @@ const toggleCourse = (courseId: number, checked: boolean) => {
 
   if (checked && course.courseType !== 0) {
     modalErrorMessage.value = 'ไม่สามารถเพิ่มหลักสูตรระยะสั้นเข้าโครงสร้างรายวิชาได้'
-    return
-  }
-
-  if (checked && wouldExceedLimit(course)) {
-    modalErrorMessage.value = `ไม่สามารถเลือก ${courseLabelById(courseId)} ได้ เพราะหน่วยกิตรวมจะเกิน ${groupCreditLimit.value} หน่วยกิต`
     return
   }
 
@@ -316,29 +304,15 @@ const toggleAllVisibleCourses = (checked: boolean) => {
 
   if (checked) {
     const nextIds = [...selectedCourseIds.value]
-    let currentSelectedCredits = selectedCreditTotal.value
-    let blockedCount = 0
-
     for (const course of visibleAvailableCourses) {
       if (nextIds.includes(course.courseId)) continue
       if (course.courseType !== 0) continue
 
-      const nextTotal = existingCreditTotal.value + currentSelectedCredits + Number(course.credit ?? 0)
-
-      if (groupCreditLimit.value > 0 && nextTotal > groupCreditLimit.value) {
-        blockedCount += 1
-        continue
-      }
-
       nextIds.push(course.courseId)
-      currentSelectedCredits += Number(course.credit ?? 0)
     }
 
     selectedCourseIds.value = [...new Set(nextIds)]
-
-    modalErrorMessage.value = blockedCount
-      ? `มี ${blockedCount} รายวิชาที่ไม่ได้เลือก เพราะหน่วยกิตรวมจะเกิน ${groupCreditLimit.value} หน่วยกิต`
-      : ''
+    modalErrorMessage.value = ''
   } else {
     const visibleAvailableIds = visibleAvailableCourses.map((course) => course.courseId)
     selectedCourseIds.value = selectedCourseIds.value.filter((id) => !visibleAvailableIds.includes(id))
@@ -382,11 +356,6 @@ const submit = async () => {
 
     if (selectedCourses.some((course) => course.courseType !== 0)) {
       modalErrorMessage.value = 'ไม่สามารถเพิ่มหลักสูตรระยะสั้นเข้าโครงสร้างรายวิชาได้'
-      return
-    }
-
-    if (isOverGroupCreditLimit.value) {
-      modalErrorMessage.value = `หน่วยกิตรวม ${totalCreditAfterAdd.value} เกินหน่วยกิตที่กลุ่มกำหนด ${groupCreditLimit.value}`
       return
     }
 
@@ -480,10 +449,11 @@ const courseLabelById = (courseId: number) => {
 
 const clearFilters = async () => {
   search.value = ''
-  filterCourseType.value = null
+  filterCourseType.value = 0
   filterOwnerMajorId.value = null
   filterCredit.value = null
   filterStatus.value = null
+  filterCourseYear.value = null
   sortBy.value = 'courseCode'
   sortDirection.value = 'asc'
 
@@ -546,7 +516,7 @@ onMounted(async () => {
           กลับไปหน้ากลุ่ม
         </button>
 
-        <button class="primary" type="button" @click="openCreate">
+        <button v-if="canManage" class="primary" type="button" @click="openCreate">
           เพิ่มรายวิชา
         </button>
       </div>
@@ -571,12 +541,6 @@ onMounted(async () => {
         </option>
       </select>
 
-      <select v-model.number="filterCourseType" @change="loadItems">
-        <option :value="null">ทุกประเภท</option>
-        <option :value="0">ปกติ</option>
-        <option :value="1">ระยะสั้น</option>
-      </select>
-
       <select v-model.number="filterOwnerMajorId" @change="loadItems">
         <option :value="null">ทุกเจ้าของสาขา</option>
         <option v-for="major in majors" :key="major.majorId" :value="major.majorId">
@@ -596,6 +560,11 @@ onMounted(async () => {
         <option :value="null">ทุกสถานะ</option>
         <option value="ACTIVE">ACTIVE</option>
         <option value="INACTIVE">INACTIVE</option>
+      </select>
+
+      <select v-model.number="filterCourseYear" @change="loadItems">
+        <option :value="null">ทุกปีรายวิชา</option>
+        <option v-for="year in courseYears" :key="year" :value="year">{{ year }}</option>
       </select>
 
       <select v-model="sortBy" @change="loadItems">
@@ -621,6 +590,7 @@ onMounted(async () => {
             <th>รหัสวิชา</th>
             <th>ชื่อรายวิชา</th>
             <th>หน่วยกิต</th>
+            <th>ปีรายวิชา</th>
             <th>ประเภท</th>
             <th>เจ้าของรายวิชา</th>
             <th>จัดการ</th>
@@ -629,11 +599,11 @@ onMounted(async () => {
 
         <tbody>
           <tr v-if="loading">
-            <td :colspan="isContextual ? 6 : 7">กำลังโหลด...</td>
+            <td :colspan="isContextual ? 7 : 8">กำลังโหลด...</td>
           </tr>
 
           <tr v-else-if="!items.length">
-            <td :colspan="isContextual ? 6 : 7">ไม่พบข้อมูลตามเงื่อนไขที่ค้นหา</td>
+            <td :colspan="isContextual ? 7 : 8">ไม่พบข้อมูลตามเงื่อนไขที่ค้นหา</td>
           </tr>
 
           <tr v-for="item in items" :key="`${item.componentGroupId}-${item.courseId}`">
@@ -641,12 +611,13 @@ onMounted(async () => {
             <td>{{ componentCourseCodeLabel(item) }}</td>
             <td>{{ item.courseNameTh }}</td>
             <td>{{ item.credit }}</td>
+            <td>{{ item.courseYear ?? '-' }}</td>
             <td>
               <span class="badge">{{ typeLabel(item.courseType) }}</span>
             </td>
             <td>{{ ownerLabel(item) }}</td>
             <td class="actions">
-              <button class="danger" type="button" @click="remove(item.componentGroupId, item.courseId)">
+              <button v-if="canManage" class="danger" type="button" @click="remove(item.componentGroupId, item.courseId)">
                 ลบ
               </button>
             </td>
@@ -655,7 +626,7 @@ onMounted(async () => {
       </table>
     </div>
 
-    <div v-if="isFormOpen" class="modal-backdrop">
+    <div v-if="canManage && isFormOpen" class="modal-backdrop">
       <form class="modal" @submit.prevent="submit">
         <div class="modal-header">
           <div>
@@ -713,7 +684,7 @@ onMounted(async () => {
         <div class="selection-summary">
           <div>
             <strong>เลือกแล้ว {{ selectedCount }} รายวิชา</strong>
-            <p>เลือกได้เฉพาะรายวิชาปกติ และหน่วยกิตรวมต้องไม่เกินกลุ่มที่กำหนด</p>
+            <p>เลือกได้เฉพาะรายวิชาปกติ และสามารถเลือกได้หลายรายวิชา</p>
           </div>
 
           <div class="selection-actions">
@@ -731,7 +702,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="credit-summary" :class="{ 'over-limit': isOverGroupCreditLimit }">
+        <div class="credit-summary">
           <div class="credit-card">
             <span>หน่วยกิตที่กลุ่มกำหนด</span>
             <strong>{{ groupCreditLimit || '-' }}</strong>
@@ -763,12 +734,8 @@ onMounted(async () => {
           </div>
         </div>
 
-        <p class="credit-help" :class="{ 'over-limit-text': isOverGroupCreditLimit }">
-          {{
-            isOverGroupCreditLimit
-              ? `หน่วยกิตรวมหลังบันทึกเกินกว่าที่กลุ่มวิชากำหนดไว้ ${groupCreditLimit} หน่วยกิต`
-              : `หลังบันทึกแล้วยังเหลืออีก ${remainingCredit} หน่วยกิต`
-          }}
+        <p class="credit-help">
+          {{ remainingCredit > 0 ? `ยังขาดอีก ${remainingCredit} หน่วยกิต` : 'ครบตามหน่วยกิตขั้นต่ำแล้ว' }}
         </p>
 
         <div v-if="!form.componentGroupId" class="empty-box">
@@ -795,7 +762,7 @@ onMounted(async () => {
             <label class="course-check">
               <input
                 type="checkbox"
-                :disabled="isAlreadyAdded(course.courseId) || wouldExceedLimit(course)"
+                :disabled="isAlreadyAdded(course.courseId)"
                 :checked="isCourseSelected(course.courseId)"
                 @change="toggleCourse(course.courseId, ($event.target as HTMLInputElement).checked)"
               />
@@ -812,7 +779,6 @@ onMounted(async () => {
               <span>{{ courseOwnerLabel(course) }}</span>
               <span>{{ course.status }}</span>
               <span v-if="isAlreadyAdded(course.courseId)" class="already-added">มีอยู่แล้ว</span>
-              <span v-else-if="wouldExceedLimit(course)" class="limit-warning">เกินหน่วยกิตกลุ่ม</span>
             </div>
           </div>
         </div>
@@ -831,7 +797,7 @@ onMounted(async () => {
           <button type="button" @click="closeForm">ยกเลิก</button>
           <button
             class="primary"
-            :disabled="saving || !form.componentGroupId || selectedCount === 0 || isOverGroupCreditLimit"
+            :disabled="saving || !form.componentGroupId || selectedCount === 0"
           >
             {{ saving ? 'กำลังบันทึก...' : `บันทึก ${selectedCount} รายวิชา` }}
           </button>
@@ -1132,20 +1098,6 @@ th {
   border: 1px solid #93c5fd;
 }
 
-.credit-summary.over-limit {
-  border-color: #fecaca;
-  background: #fef2f2;
-}
-
-.credit-summary.over-limit .credit-card.highlight {
-  background: #fee2e2;
-  border-color: #fca5a5;
-}
-
-.credit-summary.over-limit strong {
-  color: #991b1b;
-}
-
 .credit-help {
   margin: -4px 0 0;
   padding: 10px 12px;
@@ -1154,11 +1106,6 @@ th {
   color: #334155;
   font-size: 14px;
   font-weight: 600;
-}
-
-.over-limit-text {
-  background: #fef2f2;
-  color: #b91c1c;
 }
 
 .empty-box {
@@ -1223,15 +1170,6 @@ th {
   border-radius: 999px;
   background: #fee2e2;
   color: #991b1b;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.limit-warning {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
   font-size: 13px;
   font-weight: 700;
 }

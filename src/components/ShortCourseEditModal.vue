@@ -21,11 +21,13 @@ const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
 const majors = ref<Major[]>([])
+const currentBuddhistYear = new Date().getFullYear() + 543
 const form = reactive<CreateCourseRequest>({
   ownerMajorId: null,
   courseCode: null,
   courseNameTh: '',
   courseNameEn: null,
+  courseYear: currentBuddhistYear,
   credit: 0,
   lectureHours: 0,
   practiceHours: 0,
@@ -52,6 +54,7 @@ const resetForm = () => {
     courseCode: null,
     courseNameTh: '',
     courseNameEn: null,
+    courseYear: currentBuddhistYear,
     credit: 0,
     lectureHours: 0,
     practiceHours: 0,
@@ -82,7 +85,8 @@ const loadCourse = async () => {
       courseCode: isPlaceholderShortCourseCode(data.courseCode) ? null : data.courseCode,
       courseNameTh: data.courseNameTh,
       courseNameEn: data.courseNameEn,
-      credit: data.credit,
+      courseYear: data.courseYear,
+      credit: 0,
       lectureHours: data.lectureHours,
       practiceHours: data.practiceHours,
       selfStudyHours: data.selfStudyHours,
@@ -122,13 +126,21 @@ const save = async () => {
     error.value = 'กรุณากรอกชื่อหลักสูตร/รายวิชาระยะสั้นภาษาไทย'
     return
   }
+  if (!courseCode) {
+    error.value = 'กรุณากรอกรหัสหลักสูตรระยะสั้น'
+    return
+  }
   if (isPlaceholderShortCourseCode(courseCode)) {
     error.value = 'ห้ามใช้เลข 0, 1 หรือ 2 เป็นเลขอ้างอิงชั่วคราว'
     return
   }
-  const hours = [form.credit, form.lectureHours, form.practiceHours, form.selfStudyHours]
+  if (form.courseYear === null || !Number.isInteger(form.courseYear) || form.courseYear < 2400 || form.courseYear > 2700) {
+    error.value = 'กรุณากรอกปีหลักสูตรระหว่าง 2400-2700'
+    return
+  }
+  const hours = [form.lectureHours, form.practiceHours, form.selfStudyHours]
   if (hours.some((value) => !Number.isFinite(value) || value < 0)) {
-    error.value = 'หน่วยกิตและจำนวนชั่วโมงต้องเป็นศูนย์หรือมากกว่า'
+    error.value = 'จำนวนชั่วโมงต้องเป็นศูนย์หรือมากกว่า'
     return
   }
 
@@ -140,7 +152,8 @@ const save = async () => {
       courseCode,
       courseNameTh: form.courseNameTh.trim(),
       courseNameEn: form.courseNameEn?.trim() || null,
-      credit: form.credit,
+      courseYear: form.courseYear,
+      credit: 0,
       lectureHours: form.lectureHours,
       practiceHours: form.practiceHours,
       selfStudyHours: form.selfStudyHours,
@@ -190,14 +203,14 @@ const save = async () => {
           <label class="full">ชื่อภาษาอังกฤษ
             <input v-model="form.courseNameEn" />
           </label>
-          <label>เลขอ้างอิง (ถ้ามี)
-            <input v-model="form.courseCode" placeholder="เว้นว่างได้หากไม่มีรหัสจริง" />
+          <label>รหัสหลักสูตรระยะสั้น
+            <input v-model="form.courseCode" required />
+          </label>
+          <label>ปีหลักสูตร
+            <input v-model.number="form.courseYear" type="number" min="1" required />
           </label>
           <label>สถานะ
             <select v-model="form.status"><option>ACTIVE</option><option>INACTIVE</option></select>
-          </label>
-          <label>หน่วยกิต
-            <input v-model.number="form.credit" type="number" min="0" required />
           </label>
           <label>ทฤษฎี
             <input v-model.number="form.lectureHours" type="number" min="0" required />

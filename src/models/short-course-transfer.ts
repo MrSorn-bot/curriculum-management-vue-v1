@@ -20,6 +20,7 @@ export interface ShortCourseTransferSourceSummary {
   sourceCourseCode: string | null
   sourceCourseNameTh: string
   sourceCourseNameEn: string | null
+  sourceCourseYear: number | null
   sourceCourseStatus: EntityStatus | string
   transferCourseCount: number
   totalTransferCredits: number
