@@ -217,10 +217,10 @@ const save = async () => {
 </script>
 
 <template>
-  <div v-if="open" class="backdrop" @click.self="emit('close')">
-    <form class="modal" @submit.prevent="save">
+  <div v-if="open" class="backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4" @click.self="emit('close')">
+    <form class="modal max-h-[90vh] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-2xl" @submit.prevent="save">
       <h2>{{ isEditing ? 'แก้ไขการเทียบโอน' : 'เพิ่มรายวิชาที่เทียบได้' }}</h2>
-      <p v-if="error" class="error notice">{{ error }}</p>
+      <p v-if="error" class="error notice text-red-700 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-3 text-blue-800">{{ error }}</p>
 
       <div v-if="fixedSource" class="fixed-source">
         <span>หลักสูตร/รายวิชาระยะสั้นต้นทาง</span>
@@ -243,8 +243,8 @@ const save = async () => {
       <label>ค้นหารหัสวิชา / ชื่อรายวิชาปกติ
         <input v-model="targetSearch" type="search" placeholder="ค้นหาด้วย ID รหัส หรือชื่อรายวิชาปกติ" :disabled="!form.sourceCourseId" />
       </label>
-      <p v-if="!form.sourceCourseId" class="empty">กรุณาเลือกรายวิชาระยะสั้นต้นทางก่อน</p>
-      <p v-else-if="loadingOptions" class="empty">กำลังค้นหารายวิชาปกติ...</p>
+      <p v-if="!form.sourceCourseId" class="empty text-center text-slate-500">กรุณาเลือกรายวิชาระยะสั้นต้นทางก่อน</p>
+      <p v-else-if="loadingOptions" class="empty text-center text-slate-500">กำลังค้นหารายวิชาปกติ...</p>
 
       <template v-if="isEditing && form.sourceCourseId">
         <label>รายวิชาปกติที่เทียบได้
@@ -257,8 +257,8 @@ const save = async () => {
         </label>
         <label>หน่วยกิตที่เทียบได้
           <input v-model.number="form.transferCredits" type="number" min="1" :max="editTarget?.credit" required />
-          <em v-if="form.transferCredits <= 0" class="error">หน่วยกิตที่เทียบได้ต้องมากกว่า 0</em>
-          <em v-else-if="editTarget && form.transferCredits > editTarget.credit" class="error">หน่วยกิตที่เทียบได้ห้ามเกิน {{ editTarget.credit }}</em>
+          <em v-if="form.transferCredits <= 0" class="error text-red-700">หน่วยกิตที่เทียบได้ต้องมากกว่า 0</em>
+          <em v-else-if="editTarget && form.transferCredits > editTarget.credit" class="error text-red-700">หน่วยกิตที่เทียบได้ห้ามเกิน {{ editTarget.credit }}</em>
         </label>
         <label>สถานะ
           <select v-model="form.status"><option>ACTIVE</option><option>INACTIVE</option></select>
@@ -277,7 +277,7 @@ const save = async () => {
           <select v-model="bulkStatus"><option>ACTIVE</option><option>INACTIVE</option></select>
         </label>
         <div class="options">
-          <p v-if="!loadingOptions && !targetOptions.length" class="empty">ไม่พบรายวิชาตามเงื่อนไขที่ค้นหา</p>
+          <p v-if="!loadingOptions && !targetOptions.length" class="empty text-center text-slate-500">ไม่พบรายวิชาตามเงื่อนไขที่ค้นหา</p>
           <article v-for="option in targetOptions" :key="option.courseId" class="course-option" :class="{ selected: !!selected[option.courseId] }">
             <input type="checkbox" :checked="!!selected[option.courseId]" @change="toggle(option, ($event.target as HTMLInputElement).checked)" />
             <div class="course-context">
@@ -288,15 +288,15 @@ const save = async () => {
             <label class="credit-input">หน่วยกิตที่เทียบได้
               <input v-if="selected[option.courseId]" :value="selected[option.courseId]?.transferCredits" type="number" min="1" :max="option.credit" @input="updateCredit(option, $event)" />
               <input v-else type="number" :value="option.credit" disabled />
-              <em v-if="creditError(option)" class="error">{{ creditError(option) }}</em>
+              <em v-if="creditError(option)" class="error text-red-700">{{ creditError(option) }}</em>
             </label>
           </article>
         </div>
       </template>
 
-      <div class="actions">
+      <div class="actions text-right">
         <button type="button" @click="emit('close')">ยกเลิก</button>
-        <button class="primary" :disabled="!canSave">
+        <button class="primary bg-blue-600 text-white hover:bg-blue-700" :disabled="!canSave">
           {{ saving ? 'กำลังบันทึก...' : isEditing ? 'บันทึกการแก้ไข' : 'บันทึกการเทียบโอน' }}
         </button>
       </div>

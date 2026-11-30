@@ -686,38 +686,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="page">
-
+  <section class="min-w-0 space-y-6 text-slate-900">
     <!-- Breadcrumb -->
     <nav
       v-if="isContextual"
-      class="breadcrumb"
+      class="flex flex-wrap items-center gap-2 text-sm text-slate-500"
+      aria-label="Breadcrumb"
     >
-      <RouterLink to="/courses">
+      <RouterLink
+        to="/courses"
+        class="font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
+      >
         รายวิชา
       </RouterLink>
-
-      <span>›</span>
-
-      <span>
-        การนำรายวิชาไปใช้
-      </span>
+      <span class="text-slate-300">›</span>
+      <span class="font-medium text-slate-700">การนำรายวิชาไปใช้</span>
     </nav>
 
     <!-- Header -->
-    <div class="page-header">
-      <div>
-        <h1>
+    <header class="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-start sm:justify-between">
+      <div class="min-w-0">
+        <div class="mb-2 inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">
+          การใช้รายวิชา
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           {{
             isContextual
-              ? `การนำรายวิชาไปใช้: ${
-                  selectedCourse?.courseCode ?? ''
-                }`
+              ? `การนำรายวิชาไปใช้: ${selectedCourse?.courseCode ?? ''}`
               : 'การนำรายวิชาไปใช้'
           }}
         </h1>
-
-        <p>
+        <p class="mt-2 max-w-3xl text-base leading-7 text-slate-500">
           {{
             isContextual
               ? selectedCourse?.courseNameTh
@@ -726,10 +725,11 @@ onBeforeUnmount(() => {
         </p>
       </div>
 
-      <div class="header-actions">
+      <div class="flex flex-wrap items-center gap-2">
         <button
           v-if="isContextual"
           type="button"
+          class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100"
           @click="router.push('/courses')"
         >
           กลับไปรายวิชา
@@ -737,347 +737,256 @@ onBeforeUnmount(() => {
 
         <button
           v-if="canManage"
-          class="primary"
           type="button"
+          class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
           @click="openCreateForm"
         >
-          เพิ่มการนำไปใช้
+          + เพิ่มการนำไปใช้
         </button>
       </div>
-    </div>
+    </header>
 
-    <!-- ==================================================
-         FILTERS
-    =================================================== -->
+    <!-- Filters -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+        <!-- Course Combobox -->
+        <div v-if="!isContextual" class="relative min-w-0">
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700">
+            ค้นหารหัสหรือชื่อรายวิชา
+          </label>
 
-    <div class="toolbar">
-
-      <!-- Course Combobox -->
-      <div
-        v-if="!isContextual"
-        class="filter-field combobox"
-      >
-        <label>
-          ค้นหารหัสหรือชื่อรายวิชา
-        </label>
-
-        <div class="combobox-control">
-          <input
-            v-model="courseFilterInput"
-            type="search"
-            autocomplete="off"
-            placeholder="พิมพ์หรือเลือกรายวิชา"
-            @focus="openCourseDropdown"
-            @blur="closeCourseDropdown"
-          />
-
-          <button
-            type="button"
-            class="dropdown-button"
-            tabindex="-1"
-            @mousedown.prevent="
-              showCourseDropdown =
-                !showCourseDropdown
-            "
-          >
-            ▾
-          </button>
-        </div>
-
-        <div
-          v-if="showCourseDropdown"
-          class="dropdown-menu"
-        >
-          <button
-            v-for="course in courseFilterOptions"
-            :key="course.courseId"
-            type="button"
-            class="dropdown-item"
-            @mousedown.prevent="
-              selectCourseFilter(course)
-            "
-          >
-            <strong>
-              {{
-                course.courseCode ||
-                `#${course.courseId}`
-              }}
-            </strong>
-
-            <span>
-              {{ course.courseNameTh }}
-            </span>
-
-            <small
-              v-if="course.courseYear"
+          <div class="relative">
+            <input
+              v-model="courseFilterInput"
+              type="search"
+              autocomplete="off"
+              placeholder="พิมพ์หรือเลือกรายวิชา"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 pr-11 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              @focus="openCourseDropdown"
+              @blur="closeCourseDropdown"
+            />
+            <button
+              type="button"
+              class="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+              tabindex="-1"
+              aria-label="เปิดรายการรายวิชา"
+              @mousedown.prevent="showCourseDropdown = !showCourseDropdown"
             >
-              ปี {{ course.courseYear }}
-            </small>
-          </button>
+              ▾
+            </button>
+          </div>
 
           <div
-            v-if="
-              courseFilterOptions.length === 0
-            "
-            class="dropdown-empty"
+            v-if="showCourseDropdown"
+            class="absolute left-0 top-[calc(100%+6px)] z-30 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
           >
-            ไม่พบรายวิชาที่ตรงกับคำค้นหา
+            <button
+              v-for="course in courseFilterOptions"
+              :key="course.courseId"
+              type="button"
+              class="grid w-full gap-0.5 rounded-lg px-3 py-2.5 text-left transition hover:bg-blue-50"
+              @mousedown.prevent="selectCourseFilter(course)"
+            >
+              <strong class="text-sm text-blue-700">
+                {{ course.courseCode || `#${course.courseId}` }}
+              </strong>
+              <span class="text-sm text-slate-700">{{ course.courseNameTh }}</span>
+              <small v-if="course.courseYear" class="text-xs text-slate-500">
+                ปี {{ course.courseYear }}
+              </small>
+            </button>
+
+            <div
+              v-if="courseFilterOptions.length === 0"
+              class="px-3 py-6 text-center text-sm text-slate-500"
+            >
+              ไม่พบรายวิชาที่ตรงกับคำค้นหา
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Unit Combobox -->
-      <div
-        class="filter-field combobox"
-      >
-        <label>
-          ค้นหาหน่วยงาน / สาขา / คณะ
-        </label>
+        <!-- Unit Combobox -->
+        <div class="relative min-w-0">
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700">
+            ค้นหาหน่วยงาน / สาขา / คณะ
+          </label>
 
-        <div class="combobox-control">
-          <input
-            v-model="unitFilterInput"
-            type="search"
-            autocomplete="off"
-            placeholder="พิมพ์หรือเลือกหน่วยงาน"
-            @focus="openUnitDropdown"
-            @blur="closeUnitDropdown"
-          />
-
-          <button
-            type="button"
-            class="dropdown-button"
-            tabindex="-1"
-            @mousedown.prevent="
-              showUnitDropdown =
-                !showUnitDropdown
-            "
-          >
-            ▾
-          </button>
-        </div>
-
-        <div
-          v-if="showUnitDropdown"
-          class="dropdown-menu"
-        >
-          <button
-            v-for="unit in filteredUnitOptions"
-            :key="unit"
-            type="button"
-            class="dropdown-item unit-item"
-            @mousedown.prevent="
-              selectUnitFilter(unit)
-            "
-          >
-            {{ unit }}
-          </button>
+          <div class="relative">
+            <input
+              v-model="unitFilterInput"
+              type="search"
+              autocomplete="off"
+              placeholder="พิมพ์หรือเลือกหน่วยงาน"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 pr-11 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              @focus="openUnitDropdown"
+              @blur="closeUnitDropdown"
+            />
+            <button
+              type="button"
+              class="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+              tabindex="-1"
+              aria-label="เปิดรายการหน่วยงาน"
+              @mousedown.prevent="showUnitDropdown = !showUnitDropdown"
+            >
+              ▾
+            </button>
+          </div>
 
           <div
-            v-if="
-              filteredUnitOptions.length === 0
-            "
-            class="dropdown-empty"
+            v-if="showUnitDropdown"
+            class="absolute left-0 top-[calc(100%+6px)] z-30 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
           >
-            ไม่พบหน่วยงานที่ตรงกับคำค้นหา
+            <button
+              v-for="unit in filteredUnitOptions"
+              :key="unit"
+              type="button"
+              class="block w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-blue-50 hover:text-blue-800"
+              @mousedown.prevent="selectUnitFilter(unit)"
+            >
+              {{ unit }}
+            </button>
+
+            <div
+              v-if="filteredUnitOptions.length === 0"
+              class="px-3 py-6 text-center text-sm text-slate-500"
+            >
+              ไม่พบหน่วยงานที่ตรงกับคำค้นหา
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- ไม่มีปุ่มค้นหาแล้ว -->
-      <div class="toolbar-actions">
         <button
           type="button"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100"
           @click="clearFilters"
         >
           ล้างตัวกรอง
         </button>
       </div>
-    </div>
 
-    <!-- Filter result summary -->
-    <div class="filter-summary">
-      แสดง
-      <strong>
-        {{ visibleRequests.length }}
-      </strong>
-      จาก
-      <strong>
-        {{ requests.length }}
-      </strong>
-      รายการ
-    </div>
-
-    <p
-      v-if="errorMessage"
-      class="error"
-    >
-      {{ errorMessage }}
-    </p>
-
-    <!-- ==================================================
-         TABLE
-    =================================================== -->
-
-    <div class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>รหัสรายวิชา</th>
-            <th>ชื่อรายวิชา</th>
-            <th>
-              คณะ / สาขา / หน่วยงานที่นำไปใช้
-            </th>
-            <th>วันที่นำไปใช้</th>
-            <th>แหล่งที่มา</th>
-            <th>หมายเหตุ</th>
-
-            <th v-if="canManage">
-              จัดการ
-            </th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr v-if="loading">
-            <td
-              :colspan="
-                canManage ? 7 : 6
-              "
-              class="empty"
-            >
-              กำลังโหลดข้อมูล...
-            </td>
-          </tr>
-
-          <tr
-            v-else-if="
-              visibleRequests.length === 0
-            "
-          >
-            <td
-              :colspan="
-                canManage ? 7 : 6
-              "
-              class="empty"
-            >
-              ไม่พบข้อมูลตามตัวกรอง
-            </td>
-          </tr>
-
-          <tr
-            v-for="item in visibleRequests"
-            :key="
-              item.courseCodeRequestId
-            "
-          >
-            <td>
-              <strong>
-                {{
-                  item.courseCode ||
-                  `#${item.courseId}`
-                }}
-              </strong>
-            </td>
-
-            <td>
-              {{
-                item.courseNameTh ||
-                '-'
-              }}
-            </td>
-
-            <td>
-              {{
-                item.requesterUnit ||
-                '-'
-              }}
-            </td>
-
-            <td>
-              {{
-                formatDate(
-                  item.requestDate,
-                )
-              }}
-            </td>
-
-            <td>
-              {{
-                item.sourceDetail ||
-                '-'
-              }}
-            </td>
-
-            <td>
-              {{
-                item.remark ||
-                '-'
-              }}
-            </td>
-
-            <td
-              v-if="canManage"
-              class="actions"
-            >
-              <button
-                type="button"
-                @click="
-                  openEditForm(item)
-                "
-              >
-                แก้ไข
-              </button>
-
-              <button
-                class="danger"
-                type="button"
-                @click="
-                  removeRequest(
-                    item.courseCodeRequestId,
-                  )
-                "
-              >
-                ลบ
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- ==================================================
-         MODAL
-    =================================================== -->
+      <div class="mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+        <span>แสดง</span>
+        <strong class="rounded-md bg-blue-50 px-2 py-0.5 text-blue-700">{{ visibleRequests.length }}</strong>
+        <span>จาก</span>
+        <strong class="font-semibold text-slate-700">{{ requests.length }}</strong>
+        <span>รายการ</span>
+      </div>
+    </section>
 
     <div
+      v-if="errorMessage"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <!-- Table -->
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[1100px] border-collapse text-sm">
+          <thead class="bg-slate-50 text-slate-700">
+            <tr>
+              <th class="border-b border-slate-200 px-4 py-3 text-left font-semibold">รหัสรายวิชา</th>
+              <th class="border-b border-slate-200 px-4 py-3 text-left font-semibold">ชื่อรายวิชา</th>
+              <th class="border-b border-slate-200 px-4 py-3 text-left font-semibold">คณะ / สาขา / หน่วยงานที่นำไปใช้</th>
+              <th class="border-b border-slate-200 px-4 py-3 text-left font-semibold">วันที่นำไปใช้</th>
+              <th class="border-b border-slate-200 px-4 py-3 text-left font-semibold">แหล่งที่มา</th>
+              <th class="border-b border-slate-200 px-4 py-3 text-left font-semibold">หมายเหตุ</th>
+              <th v-if="canManage" class="border-b border-slate-200 px-4 py-3 text-right font-semibold">จัดการ</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-100">
+            <tr v-if="loading">
+              <td
+                :colspan="canManage ? 7 : 6"
+                class="px-4 py-12 text-center text-slate-500"
+              >
+                กำลังโหลดข้อมูล...
+              </td>
+            </tr>
+
+            <tr v-else-if="visibleRequests.length === 0">
+              <td
+                :colspan="canManage ? 7 : 6"
+                class="px-4 py-12 text-center text-slate-500"
+              >
+                ไม่พบข้อมูลตามตัวกรอง
+              </td>
+            </tr>
+
+            <tr
+              v-for="item in visibleRequests"
+              :key="item.courseCodeRequestId"
+              class="transition hover:bg-blue-50/40"
+            >
+              <td class="px-4 py-3 align-top">
+                <span class="inline-flex rounded-md bg-blue-50 px-2 py-1 font-bold text-blue-700">
+                  {{ item.courseCode || `#${item.courseId}` }}
+                </span>
+              </td>
+              <td class="px-4 py-3 align-top font-medium text-slate-800">
+                {{ item.courseNameTh || '-' }}
+              </td>
+              <td class="px-4 py-3 align-top text-slate-700">
+                {{ item.requesterUnit || '-' }}
+              </td>
+              <td class="px-4 py-3 align-top text-slate-600">
+                {{ formatDate(item.requestDate) }}
+              </td>
+              <td class="px-4 py-3 align-top text-slate-600">
+                {{ item.sourceDetail || '-' }}
+              </td>
+              <td class="px-4 py-3 align-top text-slate-600">
+                {{ item.remark || '-' }}
+              </td>
+              <td v-if="canManage" class="whitespace-nowrap px-4 py-3 text-right align-top">
+                <div class="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
+                    @click="openEditForm(item)"
+                  >
+                    แก้ไข
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-200"
+                    @click="removeRequest(item.courseCodeRequestId)"
+                  >
+                    ลบ
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Modal -->
+    <div
       v-if="isFormOpen"
-      class="modal-backdrop"
-      @click.self="
-        isFormOpen = false
-      "
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[1px]"
+      @click.self="isFormOpen = false"
     >
       <form
-        class="modal form-grid"
+        class="grid max-h-[90vh] w-full max-w-3xl grid-cols-1 gap-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 md:grid-cols-2"
         @submit.prevent="submitForm"
       >
-        <div
-          class="modal-header full"
-        >
-          <h2>
-            {{
-              editingId === null
-                ? 'เพิ่ม'
-                : 'แก้ไข'
-            }}
-            ข้อมูลการนำรายวิชาไปใช้
-          </h2>
-
+        <div class="md:col-span-2 flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <div class="mb-1 text-xs font-semibold uppercase tracking-wide text-blue-600">
+              การนำรายวิชาไปใช้
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">
+              {{ editingId === null ? 'เพิ่ม' : 'แก้ไข' }}ข้อมูลการนำรายวิชาไปใช้
+            </h2>
+          </div>
           <button
             type="button"
-            @click="
-              isFormOpen = false
-            "
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            @click="isFormOpen = false"
           >
             ปิด
           </button>
@@ -1085,85 +994,54 @@ onBeforeUnmount(() => {
 
         <p
           v-if="isContextual"
-          class="context-note full"
+          class="md:col-span-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-800"
         >
-          {{
-            selectedCourse?.courseCode
-          }}
-          -
-          {{
-            selectedCourse?.courseNameTh
-          }}
+          {{ selectedCourse?.courseCode }} - {{ selectedCourse?.courseNameTh }}
         </p>
 
         <!-- Course picker -->
-        <div
-          v-if="!isContextual"
-          class="course-picker full"
-        >
-          <label>
-            รายวิชา
-          </label>
+        <div v-if="!isContextual" class="md:col-span-2 grid gap-2">
+          <label class="text-sm font-semibold text-slate-700">รายวิชา</label>
 
           <div
             v-if="selectedFormCourse"
-            class="selected-course"
+            class="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div>
-              <strong>
-                {{
-                  selectedFormCourse.courseCode ||
-                  `#${selectedFormCourse.courseId}`
-                }}
+            <div class="grid min-w-0 gap-1">
+              <strong class="text-blue-700">
+                {{ selectedFormCourse.courseCode || `#${selectedFormCourse.courseId}` }}
               </strong>
-
-              <span>
-                {{
-                  selectedFormCourse.courseNameTh
-                }}
-              </span>
-
-              <small
-                v-if="selectedFormCourse.courseYear"
-                class="selected-course-year"
-              >
+              <span class="truncate text-slate-700">{{ selectedFormCourse.courseNameTh }}</span>
+              <small v-if="selectedFormCourse.courseYear" class="text-sm text-slate-500">
                 ปีรายวิชา {{ selectedFormCourse.courseYear }}
               </small>
             </div>
-
             <button
               type="button"
-              @click="
-                clearSelectedCourse
-              "
+              class="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+              @click="clearSelectedCourse"
             >
               เปลี่ยน
             </button>
           </div>
 
-          <div
-            v-else
-            class="form-course-combobox"
-          >
-            <div class="combobox-control">
+          <div v-else class="relative">
+            <div class="relative">
               <input
                 v-model="coursePickerKeyword"
                 type="search"
                 autocomplete="off"
                 placeholder="พิมพ์หรือเลือกรายวิชา"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 pr-11 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 @focus="openCoursePickerDropdown"
                 @blur="closeCoursePickerDropdown"
               />
-
               <button
                 type="button"
-                class="dropdown-button"
+                class="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                 tabindex="-1"
                 aria-label="เปิดรายการรายวิชา"
-                @mousedown.prevent="
-                  showCoursePickerDropdown =
-                    !showCoursePickerDropdown
-                "
+                @mousedown.prevent="showCoursePickerDropdown = !showCoursePickerDropdown"
               >
                 ▾
               </button>
@@ -1171,48 +1049,35 @@ onBeforeUnmount(() => {
 
             <div
               v-if="showCoursePickerDropdown"
-              class="form-course-dropdown"
+              class="absolute left-0 top-[calc(100%+6px)] z-[70] max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
             >
               <button
                 v-for="course in filteredPickerCourses"
                 :key="course.courseId"
                 type="button"
-                class="course-result form-course-option"
-                @mousedown.prevent="
-                  selectCourseForForm(course)
-                "
+                class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-blue-50"
+                @mousedown.prevent="selectCourseForForm(course)"
               >
-                <div class="course-option-main">
-                  <strong>
-                    {{
-                      course.courseCode ||
-                      `#${course.courseId}`
-                    }}
+                <div class="grid min-w-0 gap-0.5">
+                  <strong class="text-sm text-blue-700">
+                    {{ course.courseCode || `#${course.courseId}` }}
                   </strong>
-
-                  <span>
-                    {{ course.courseNameTh }}
-                  </span>
+                  <span class="truncate text-sm text-slate-700">{{ course.courseNameTh }}</span>
                 </div>
-
-                <small
-                  v-if="course.courseYear"
-                  class="course-option-year"
-                >
+                <small v-if="course.courseYear" class="shrink-0 text-xs text-slate-500">
                   ปี {{ course.courseYear }}
                 </small>
               </button>
 
               <div
                 v-if="filteredPickerCourses.length === 0"
-                class="no-result"
+                class="px-3 py-6 text-center text-sm text-red-600"
               >
                 ไม่พบรายวิชาที่ตรงกับคำค้นหา
               </div>
-
               <div
                 v-else-if="!coursePickerKeyword"
-                class="picker-help"
+                class="px-3 py-2 text-xs text-slate-500"
               >
                 เลือกรายวิชาจากรายการ หรือพิมพ์รหัส/ชื่อเพื่อกรอง
               </div>
@@ -1220,593 +1085,67 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- Unit -->
-        <label class="full">
-          คณะ / สาขาวิชา /
-          หน่วยงานที่นำไปใช้
-
+        <label class="md:col-span-2 grid gap-1.5 text-sm font-semibold text-slate-700">
+          คณะ / สาขาวิชา / หน่วยงานที่นำไปใช้
           <input
-            v-model="
-              form.requesterUnit
-            "
+            v-model="form.requesterUnit"
             list="usage-unit-suggestions"
             placeholder="พิมพ์หรือเลือกชื่อหน่วยงาน"
             required
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
-
-          <!-- suggestion จาก CourseCodeRequest -->
-          <datalist
-            id="usage-unit-suggestions"
-          >
-            <option
-              v-for="
-                unit in unitOptions
-              "
-              :key="unit"
-              :value="unit"
-            />
+          <datalist id="usage-unit-suggestions">
+            <option v-for="unit in unitOptions" :key="unit" :value="unit" />
           </datalist>
         </label>
 
-        <!-- Date -->
-        <label>
+        <label class="grid gap-1.5 text-sm font-semibold text-slate-700">
           วันที่นำไปใช้
-
           <input
-            v-model="
-              form.requestDate
-            "
+            v-model="form.requestDate"
             type="date"
             required
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </label>
 
-        <!-- Source -->
-        <label class="full">
+        <div class="hidden md:block" aria-hidden="true"></div>
+
+        <label class="md:col-span-2 grid gap-1.5 text-sm font-semibold text-slate-700">
           แหล่งที่มา
-
           <input
-            v-model="
-              form.sourceDetail
-            "
+            v-model="form.sourceDetail"
             placeholder="ระบุเอกสารหรือแหล่งที่มา"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </label>
 
-        <!-- Remark -->
-        <label class="full">
+        <label class="md:col-span-2 grid gap-1.5 text-sm font-semibold text-slate-700">
           หมายเหตุ
-
           <textarea
             v-model="form.remark"
             rows="4"
+            class="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </label>
 
-        <div
-          class="form-actions full"
-        >
+        <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
           <button
             type="button"
-            @click="
-              isFormOpen = false
-            "
+            class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            @click="isFormOpen = false"
           >
             ยกเลิก
           </button>
-
           <button
-            class="primary"
+            type="submit"
             :disabled="saving"
+            class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {{
-              saving
-                ? 'กำลังบันทึก...'
-                : 'บันทึก'
-            }}
+            {{ saving ? 'กำลังบันทึก...' : 'บันทึก' }}
           </button>
         </div>
       </form>
     </div>
   </section>
 </template>
-
-<style scoped>
-.page {
-  display: grid;
-  gap: 0;
-}
-
-.page-header,
-.form-actions,
-.modal-header,
-.header-actions,
-.breadcrumb {
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.breadcrumb {
-  justify-content: flex-start;
-  margin-bottom: 14px;
-  color: #64748b;
-}
-
-.breadcrumb a {
-  color: #2563eb;
-  text-decoration: none;
-}
-
-.page-header {
-  margin-bottom: 24px;
-}
-
-.page-header h1,
-.modal-header h2 {
-  margin: 0;
-}
-
-.page-header p {
-  margin: 6px 0 0;
-  color: #64748b;
-}
-
-/* ================================
-   TOOLBAR
-================================ */
-
-.toolbar {
-  display: grid;
-  grid-template-columns:
-    minmax(320px, 1fr)
-    minmax(320px, 1fr)
-    auto;
-  align-items: end;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.filter-field {
-  display: grid;
-  gap: 6px;
-}
-
-.filter-field label {
-  color: #334155;
-  font-weight: 700;
-}
-
-.toolbar-actions {
-  display: flex;
-  gap: 8px;
-}
-
-/* ================================
-   COMBOBOX
-================================ */
-
-.combobox {
-  position: relative;
-}
-
-.combobox-control {
-  position: relative;
-}
-
-.combobox-control input {
-  padding-right: 42px;
-}
-
-.dropdown-button {
-  position: absolute;
-  top: 50%;
-  right: 5px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  transform: translateY(-50%);
-  background: transparent;
-  color: #475569;
-  font-size: 18px;
-}
-
-.dropdown-button:hover {
-  background: #f1f5f9;
-}
-
-.dropdown-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 20;
-  width: 100%;
-  max-height: 300px;
-  overflow-y: auto;
-  padding: 6px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow:
-    0 12px 30px
-    rgb(15 23 42 / 12%);
-}
-
-.dropdown-item {
-  display: grid;
-  width: 100%;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: transparent;
-  color: #0f172a;
-  text-align: left;
-}
-
-.dropdown-item:hover {
-  background: #eff6ff;
-}
-
-.dropdown-item strong {
-  color: #1d4ed8;
-}
-
-.dropdown-item span {
-  color: #334155;
-}
-
-.dropdown-item small {
-  color: #64748b;
-}
-
-.unit-item {
-  display: block;
-}
-
-.dropdown-empty {
-  padding: 14px;
-  color: #64748b;
-  text-align: center;
-}
-
-/* ================================
-   SUMMARY
-================================ */
-
-.filter-summary {
-  margin-bottom: 12px;
-  color: #64748b;
-  font-size: 13px;
-}
-
-/* ================================
-   FORM CONTROLS
-================================ */
-
-input,
-select,
-textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #fff;
-  font: inherit;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: #2563eb;
-  outline: none;
-  box-shadow:
-    0 0 0 3px
-    rgb(37 99 235 / 10%);
-}
-
-button {
-  padding: 9px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: #e2e8f0;
-  cursor: pointer;
-  font-weight: 700;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.primary {
-  background: #2563eb;
-  color: #fff;
-}
-
-.danger {
-  background: #ef4444;
-  color: #fff;
-}
-
-/* ================================
-   TABLE
-================================ */
-
-.table-card {
-  overflow: auto;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #fff;
-}
-
-table {
-  width: 100%;
-  min-width: 900px;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 12px 14px;
-  border-bottom: 1px solid #e2e8f0;
-  text-align: left;
-  vertical-align: top;
-}
-
-th {
-  background: #f8fafc;
-}
-
-tbody tr:hover {
-  background: #f8fafc;
-}
-
-.empty {
-  padding: 28px;
-  color: #64748b;
-  text-align: center;
-}
-
-.actions {
-  white-space: nowrap;
-}
-
-.actions button + button {
-  margin-left: 6px;
-}
-
-.error {
-  margin: 0 0 12px;
-  color: #dc2626;
-}
-
-/* ================================
-   MODAL
-================================ */
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: #0f172a88;
-}
-
-.modal {
-  width: min(760px, 100%);
-  max-height: 90vh;
-  overflow: auto;
-  padding: 24px;
-  border-radius: 18px;
-  background: #fff;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.form-grid label {
-  display: grid;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.full {
-  grid-column: span 2;
-}
-
-.form-actions {
-  justify-content: flex-end;
-}
-
-.context-note {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #eff6ff;
-  color: #1e40af;
-}
-
-/* ================================
-   COURSE PICKER
-================================ */
-
-.course-picker {
-  display: grid;
-  gap: 8px;
-}
-
-.course-picker > label {
-  font-weight: 700;
-}
-
-.selected-course {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  padding: 12px;
-  border: 1px solid #bfdbfe;
-  border-radius: 12px;
-  background: #eff6ff;
-}
-
-.selected-course div {
-  display: grid;
-  gap: 3px;
-}
-
-.selected-course strong {
-  color: #1d4ed8;
-}
-
-.selected-course span {
-  color: #334155;
-}
-
-.selected-course-year {
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.form-course-combobox {
-  position: relative;
-}
-
-.form-course-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 70;
-  width: 100%;
-  max-height: 300px;
-  overflow-y: auto;
-  padding: 6px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 12px 30px rgb(15 23 42 / 14%);
-}
-
-.form-course-option {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-}
-
-.form-course-option:hover {
-  background: #eff6ff;
-}
-
-.course-option-main {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.course-option-main strong {
-  color: #1d4ed8;
-}
-
-.course-option-main span {
-  overflow: hidden;
-  color: #475569;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.course-option-year {
-  flex: 0 0 auto;
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.course-results {
-  display: grid;
-  gap: 8px;
-  max-height: 280px;
-  overflow: auto;
-  padding: 8px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #f8fafc;
-}
-
-.course-result {
-  display: grid;
-  gap: 3px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  color: #0f172a;
-  text-align: left;
-}
-
-.course-result:hover {
-  border-color: #2563eb;
-  background: #eff6ff;
-}
-
-.course-result span {
-  color: #475569;
-  font-weight: 500;
-}
-
-.no-result,
-.picker-help {
-  padding: 10px;
-  color: #64748b;
-}
-
-.no-result {
-  color: #dc2626;
-}
-
-/* ================================
-   RESPONSIVE
-================================ */
-
-@media (max-width: 1000px) {
-  .toolbar {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .toolbar-actions {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 700px) {
-  .toolbar,
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .full {
-    grid-column: span 1;
-  }
-
-  .page-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .selected-course {
-    align-items: stretch;
-    flex-direction: column;
-  }
-}
-</style>

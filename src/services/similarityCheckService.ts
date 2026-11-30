@@ -2,6 +2,7 @@ import api from './api'
 import type {
   CourseSimilarityCheckRequest,
   CurriculumSimilarityCheckRequest,
+  MajorSimilarityCheckRequest,
   SimilarityCheckResult,
 } from '@/models/similarity-check'
 
@@ -12,5 +13,9 @@ export const similarityCheckService = {
 
   checkCurriculums(payload: CurriculumSimilarityCheckRequest) {
     return api.post<SimilarityCheckResult[]>('/similarity-check/curriculums', payload)
+  },
+
+  checkMajors(payload: MajorSimilarityCheckRequest) {
+    return api.post<SimilarityCheckResult[]>('/similarity-check/majors', payload)
   },
 }

@@ -5,14 +5,13 @@ const { messages, dismiss } = useAppAlert()
 </script>
 
 <template>
-  <div class="alerts" aria-live="polite" aria-atomic="true">
-    <div v-for="message in messages" :key="message.id" class="alert" :class="message.type" role="alert">
+  <div class="fixed top-3 right-4 z-100 grid w-[min(420px,calc(100vw-32px))] gap-2.5 sm:top-5 sm:right-5" aria-live="polite" aria-atomic="true">
+    <div v-for="message in messages" :key="message.id"
+      class="flex items-start justify-between gap-3.5 rounded-xl border px-4 py-3.5 font-semibold shadow-[0_12px_30px_#0f172a22]"
+      :class="{ 'border-green-300 bg-green-50 text-green-800': message.type === 'success', 'border-red-300 bg-red-50 text-red-800': message.type === 'error', 'border-blue-300 bg-blue-50 text-blue-700': message.type === 'info', }" role="alert">
       <span>{{ message.message }}</span>
-      <button type="button" aria-label="ปิดข้อความแจ้งเตือน" @click="dismiss(message.id)">ปิด</button>
+      <button class="cursor-pointer border-0 bg-transparent font-bold text-inherit hover:opacity-70" type="button"
+        aria-label="ปิดข้อความแจ้งเตือน" @click="dismiss(message.id)">ปิด</button>
     </div>
   </div>
 </template>
-
-<style scoped>
-.alerts{position:fixed;z-index:100;top:20px;right:20px;display:grid;gap:10px;width:min(420px,calc(100vw - 32px))}.alert{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:14px 16px;border:1px solid;border-radius:12px;box-shadow:0 12px 30px #0f172a22;font-weight:600}.alert.success{background:#f0fdf4;border-color:#86efac;color:#166534}.alert.error{background:#fef2f2;border-color:#fca5a5;color:#991b1b}.alert.info{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}.alert button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;font-weight:700}@media(max-width:640px){.alerts{top:12px;right:16px}}
-</style>

@@ -157,108 +157,34 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="page">
-    <header>
-      <div>
-        <h1>เพิ่มรายวิชาเข้ากลุ่มวิชา</h1>
-        <p>เลือกได้หลายรายวิชาจากรายวิชาปกติ</p>
-      </div>
-      <button type="button" @click="back">กลับ</button>
-    </header>
+  <section class="grid gap-4 text-slate-900">
+    <header class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="m-0 text-3xl font-bold text-blue-950">เพิ่มรายวิชาเข้ากลุ่มวิชา</h1><p class="mt-1.5 text-slate-500">เลือกได้หลายรายวิชาจากรายวิชาปกติ</p></div><button class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50" type="button" @click="back">กลับ</button></header>
 
-    <div v-if="group" class="context-card">
-      <div><span>กลุ่มวิชา</span><strong>{{ group.groupTypeNameTh }}</strong></div>
-      <div><span>สาขา</span><strong>{{ group.majorNameTh }}</strong></div>
-      <div><span>หลักสูตร</span><strong>{{ group.curriculumNameTh }}</strong></div>
-      <div><span>หน่วยกิตขั้นต่ำ</span><strong>{{ group.minCredits }} หน่วยกิต</strong></div>
+    <div v-if="group" class="grid grid-cols-1 gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="rounded-lg bg-white/70 p-3"><span class="block text-xs text-slate-500">กลุ่มวิชา</span><strong>{{ group.groupTypeNameTh }}</strong></div>
+      <div class="rounded-lg bg-white/70 p-3"><span class="block text-xs text-slate-500">สาขา</span><strong>{{ group.majorNameTh }}</strong></div>
+      <div class="rounded-lg bg-white/70 p-3"><span class="block text-xs text-slate-500">หลักสูตร</span><strong>{{ group.curriculumNameTh }}</strong></div>
+      <div class="rounded-lg bg-white/70 p-3"><span class="block text-xs text-slate-500">หน่วยกิตขั้นต่ำ</span><strong>{{ group.minCredits }} หน่วยกิต</strong></div>
     </div>
 
-    <div class="filter-card">
-      <input v-model="search" type="search" placeholder="ค้นหารหัสหรือชื่อรายวิชา" />
-      <select v-model.number="ownerMajorId">
-        <option :value="null">ทุกเจ้าของรายวิชา</option>
-        <option v-for="major in majors" :key="major.majorId" :value="major.majorId">
-          {{ major.majorNameTh }}
-        </option>
-      </select>
-      <input v-model.number="credit" type="number" min="0" placeholder="หน่วยกิต" />
-      <input v-model.number="courseYear" type="number" min="2400" max="2700" placeholder="ปีรายวิชา" />
-      <select v-model="status">
-        <option :value="null">ทุกสถานะ</option>
-        <option value="ACTIVE">ACTIVE</option>
-        <option value="INACTIVE">INACTIVE</option>
-      </select>
-      <button type="button" @click="clearFilters">ล้างตัวกรอง</button>
-      <label class="available-toggle">
-        <input v-model="showOnlyAvailable" type="checkbox" />
-        <span>แสดงเฉพาะรายวิชาที่ยังไม่ได้เพิ่ม</span>
-      </label>
+    <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[2fr_1.4fr_.8fr_1fr_1fr_auto]">
+      <input v-model="search" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" type="search" placeholder="ค้นหารหัสหรือชื่อรายวิชา" />
+      <select v-model.number="ownerMajorId" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option :value="null">ทุกเจ้าของรายวิชา</option><option v-for="major in majors" :key="major.majorId" :value="major.majorId">{{ major.majorNameTh }}</option></select>
+      <input v-model.number="credit" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" type="number" min="0" placeholder="หน่วยกิต" />
+      <input v-model.number="courseYear" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" type="number" min="2400" max="2700" placeholder="ปีรายวิชา" />
+      <select v-model="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option :value="null">ทุกสถานะ</option><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select>
+      <button class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50" type="button" @click="clearFilters">ล้างตัวกรอง</button>
+      <label class="flex items-center gap-2 md:col-span-2 xl:col-span-full"><input v-model="showOnlyAvailable" class="h-4 w-4" type="checkbox" /><span>แสดงเฉพาะรายวิชาที่ยังไม่ได้เพิ่ม</span></label>
     </div>
 
-    <div class="credit-summary">
-      <div><span>หน่วยกิตขั้นต่ำที่กำหนด</span><strong>{{ group?.minCredits ?? '-' }}</strong></div>
-      <div><span>หน่วยกิตปัจจุบัน</span><strong>{{ currentCredits }}</strong></div>
-      <div><span>เลือกเพิ่ม</span><strong>{{ selectedCredits }}</strong></div>
-      <div><span>รวมหลังบันทึก</span><strong>{{ totalCredits }}</strong></div>
-    </div>
-    <p class="credit-status" :class="{ complete: missingCredits === 0 }">
-      {{ missingCredits > 0 ? `ยังขาดอีก ${missingCredits} หน่วยกิต` : 'ครบตามหน่วยกิตขั้นต่ำแล้ว' }}
-    </p>
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4"><div class="rounded-xl border border-blue-200 bg-blue-50 p-4"><span class="block text-sm text-slate-500">หน่วยกิตขั้นต่ำที่กำหนด</span><strong class="text-2xl text-blue-900">{{ group?.minCredits ?? '-' }}</strong></div><div class="rounded-xl border border-slate-200 bg-white p-4"><span class="block text-sm text-slate-500">หน่วยกิตปัจจุบัน</span><strong class="text-2xl">{{ currentCredits }}</strong></div><div class="rounded-xl border border-teal-200 bg-teal-50 p-4"><span class="block text-sm text-slate-500">เลือกเพิ่ม</span><strong class="text-2xl text-teal-800">{{ selectedCredits }}</strong></div><div class="rounded-xl border border-green-200 bg-green-50 p-4"><span class="block text-sm text-slate-500">รวมหลังบันทึก</span><strong class="text-2xl text-green-800">{{ totalCredits }}</strong></div></div>
+    <p class="rounded-lg px-3 py-2.5 font-semibold" :class="missingCredits === 0 ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'">{{ missingCredits > 0 ? `ยังขาดอีก ${missingCredits} หน่วยกิต` : 'ครบตามหน่วยกิตขั้นต่ำแล้ว' }}</p>
 
-    <div class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th class="check-column"></th>
-            <th>รหัสรายวิชา</th>
-            <th>ชื่อรายวิชา</th>
-            <th>เจ้าของรายวิชา</th>
-            <th>หน่วยกิต</th>
-            <th>สถานะ</th>
-            <th>ปีรายวิชา</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="loading"><td colspan="7" class="empty">กำลังโหลดข้อมูล...</td></tr>
-          <tr v-else-if="!visibleCourses.length"><td colspan="7" class="empty">ไม่พบรายวิชาตามตัวกรอง</td></tr>
-          <tr v-for="course in visibleCourses" :key="course.courseId" :class="{ selected: isSelected(course.courseId) }">
-            <td>
-              <input
-                type="checkbox"
-                :checked="isSelected(course.courseId)"
-                :disabled="isAlreadyAdded(course.courseId)"
-                @change="toggleCourse(course.courseId, ($event.target as HTMLInputElement).checked)"
-              />
-            </td>
-            <td><strong>{{ course.courseCode || `#${course.courseId}` }}</strong></td>
-            <td>
-              <strong>{{ course.courseNameTh }}</strong>
-              <small v-if="course.courseNameEn">{{ course.courseNameEn }}</small>
-            </td>
-            <td>{{ course.ownerMajorNameTh || '-' }}</td>
-            <td>{{ course.credit }}</td>
-            <td>{{ course.status }}</td>
-            <td>
-              <span v-if="isAlreadyAdded(course.courseId)" class="already-added">มีอยู่แล้ว</span>
-              <span v-else>{{ course.courseYear ?? '-' }}</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"><table class="w-full min-w-[940px] border-collapse text-left"><thead><tr class="bg-slate-50 text-slate-700"><th class="w-10 px-3 py-3"></th><th class="px-3 py-3">รหัสรายวิชา</th><th class="px-3 py-3">ชื่อรายวิชา</th><th class="px-3 py-3">เจ้าของรายวิชา</th><th class="px-3 py-3">หน่วยกิต</th><th class="px-3 py-3">สถานะ</th><th class="px-3 py-3">ปีรายวิชา</th></tr></thead><tbody>
+      <tr v-if="loading"><td colspan="7" class="px-4 py-8 text-center text-slate-500">กำลังโหลดข้อมูล...</td></tr><tr v-else-if="!visibleCourses.length"><td colspan="7" class="px-4 py-8 text-center text-slate-500">ไม่พบรายวิชาตามตัวกรอง</td></tr>
+      <tr v-for="course in visibleCourses" :key="course.courseId" class="border-t border-slate-100 hover:bg-blue-50/40" :class="{ 'bg-blue-50': isSelected(course.courseId) }"><td class="px-3 py-3"><input type="checkbox" :checked="isSelected(course.courseId)" :disabled="isAlreadyAdded(course.courseId)" @change="toggleCourse(course.courseId, ($event.target as HTMLInputElement).checked)" /></td><td class="px-3 py-3"><strong>{{ course.courseCode || `#${course.courseId}` }}</strong></td><td class="px-3 py-3"><strong>{{ course.courseNameTh }}</strong><small v-if="course.courseNameEn" class="mt-1 block text-slate-500">{{ course.courseNameEn }}</small></td><td class="px-3 py-3">{{ course.ownerMajorNameTh || '-' }}</td><td class="px-3 py-3">{{ course.credit }}</td><td class="px-3 py-3">{{ course.status }}</td><td class="px-3 py-3"><span v-if="isAlreadyAdded(course.courseId)" class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">มีอยู่แล้ว</span><span v-else>{{ course.courseYear ?? '-' }}</span></td></tr>
+    </tbody></table></div>
 
-    <footer>
-      <div><strong>เลือกแล้ว {{ selectedCount }} รายวิชา</strong><span>รวม {{ selectedCredits }} หน่วยกิต</span></div>
-      <div class="actions">
-        <button type="button" @click="back">ยกเลิก</button>
-        <button class="primary" :disabled="saving || selectedCount === 0" @click="save">
-          {{ saving ? 'กำลังบันทึก...' : `บันทึก ${selectedCount} รายวิชา` }}
-        </button>
-      </div>
-    </footer>
+    <footer class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white p-4 shadow-[0_-4px_16px_rgb(15_23_42_/_8%)]"><div class="grid gap-0.5"><strong>เลือกแล้ว {{ selectedCount }} รายวิชา</strong><span class="text-slate-500">รวม {{ selectedCredits }} หน่วยกิต</span></div><div class="flex gap-2"><button class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50" type="button" @click="back">ยกเลิก</button><button class="rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50" :disabled="saving || selectedCount === 0" @click="save">{{ saving ? 'กำลังบันทึก...' : `บันทึก ${selectedCount} รายวิชา` }}</button></div></footer>
   </section>
 </template>
-
-<style scoped>
-.page{display:grid;gap:16px}.page>header,.page>footer,.actions{display:flex;justify-content:space-between;align-items:center;gap:12px}.page h1,.page p{margin:0}.page header p{margin-top:5px;color:#64748b}.context-card,.credit-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.context-card>div,.credit-summary>div{display:grid;gap:5px;padding:14px;border:1px solid #dbeafe;border-radius:12px;background:#eff6ff}.context-card span,.credit-summary span{font-size:13px;color:#64748b}.filter-card{display:grid;grid-template-columns:2fr 1.4fr .8fr 1fr 1fr auto;gap:10px;padding:14px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}.available-toggle{grid-column:1/-1;display:flex;align-items:center;gap:8px}.available-toggle input{width:auto}.credit-status{padding:10px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-weight:700}.credit-status.complete{background:#f0fdf4;color:#166534}.table-card{overflow:auto;border:1px solid #e2e8f0;border-radius:14px;background:#fff}table{width:100%;border-collapse:collapse;min-width:940px}th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle}th{background:#f8fafc}.check-column{width:42px}td:nth-child(3) strong,td:nth-child(3) small{display:block}small{margin-top:4px;color:#64748b}tr.selected{background:#eff6ff}.empty{text-align:center;color:#64748b;padding:24px}.already-added{display:inline-block;padding:5px 8px;border-radius:999px;background:#f1f5f9;color:#64748b;font-size:13px;font-weight:700}input,select{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font:inherit}input[type=checkbox]{width:auto}.page>footer{position:sticky;bottom:0;padding:14px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;box-shadow:0 -4px 16px #0f172a12}.page>footer>div:first-child{display:grid;gap:3px}.page>footer span{color:#64748b}button{padding:9px 14px;border:0;border-radius:9px;cursor:pointer;font-weight:600}button:disabled{cursor:not-allowed;opacity:.55}.primary{background:#2563eb;color:#fff}@media(max-width:1000px){.filter-card{grid-template-columns:1fr 1fr}.available-toggle{grid-column:1/-1}.context-card,.credit-summary{grid-template-columns:1fr 1fr}}@media(max-width:640px){.filter-card,.context-card,.credit-summary{grid-template-columns:1fr}.page>header,.page>footer{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:flex-end}}
-</style>

@@ -172,19 +172,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page">
-    <div class="page-header">
+  <section class="page min-w-0 text-slate-900">
+    <div class="page-header mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1>จัดการหมวดวิชา</h1>
         <p>ข้อมูลประเภทหมวดวิชาในโครงสร้างหลักสูตร</p>
       </div>
 
-      <button class="primary" @click="openCreateForm">
+      <button class="primary bg-blue-600 text-white hover:bg-blue-700" @click="openCreateForm">
         เพิ่มหมวดวิชา
       </button>
     </div>
 
-    <div class="toolbar filter-toolbar">
+    <div class="toolbar filter-toolbar mb-4 flex flex-wrap items-end gap-3">
       <input
         v-model="search"
         type="text"
@@ -194,13 +194,13 @@ onMounted(() => {
 
     </div>
 
-    <div class="table-card">
+    <div class="table-card overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table>
         <thead>
           <tr>
             <th>ชื่อหมวดวิชา</th>
             <th>ลำดับ</th>
-            <th class="actions">จัดการ</th>
+            <th class="actions text-right">จัดการ</th>
           </tr>
         </thead>
 
@@ -219,8 +219,8 @@ onMounted(() => {
           >
             <td>{{ item.componentTypeNameTh }}</td>
             <td>{{ item.sortOrder }}</td>
-            <td class="actions">
-              <button class="primary" @click="manageGroupTypes(item.componentTypeId)">
+            <td class="actions text-right">
+              <button class="primary bg-blue-600 text-white hover:bg-blue-700" @click="manageGroupTypes(item.componentTypeId)">
                 จัดการกลุ่มวิชา
               </button>
               <button @click="openEditForm(item)">
@@ -228,7 +228,7 @@ onMounted(() => {
               </button>
 
               <button
-                class="danger"
+                class="danger bg-red-600 text-white hover:bg-red-700"
                 @click="deleteComponentType(item.componentTypeId)"
               >
                 ลบ
@@ -239,17 +239,17 @@ onMounted(() => {
       </table>
     </div>
 
-    <div v-if="isFormOpen" class="modal-backdrop">
-      <div class="modal">
+    <div v-if="isFormOpen" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4">
+      <div class="modal max-h-[90vh] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div class="modal-header">
           <h2>{{ editingId ? 'แก้ไขหมวดวิชา' : 'เพิ่มหมวดวิชา' }}</h2>
 
-          <button class="ghost" @click="isFormOpen = false">
+          <button class="ghost bg-transparent text-slate-600 hover:bg-slate-100" @click="isFormOpen = false">
             ปิด
           </button>
         </div>
 
-        <form @submit.prevent="submitForm" class="form-grid">
+        <form @submit.prevent="submitForm" class="form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
           <div class="form-group full">
             <label>ชื่อหมวดวิชา</label>
             <input
@@ -269,16 +269,16 @@ onMounted(() => {
             />
           </div>
 
-          <div class="form-actions full">
+          <div class="form-actions full flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
-              class="ghost"
+              class="ghost bg-transparent text-slate-600 hover:bg-slate-100"
               @click="isFormOpen = false"
             >
               ยกเลิก
             </button>
 
-            <button type="submit" class="primary">
+            <button type="submit" class="primary bg-blue-600 text-white hover:bg-blue-700">
               บันทึก
             </button>
           </div>
@@ -322,7 +322,7 @@ textarea {
   padding: 10px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 button {

@@ -6,10 +6,12 @@ import { useAppAlert } from '@/composables/useAppAlert'
 import { useAutoFilter } from '@/composables/useAutoFilter'
 import { useAuthStore } from '@/stores/auth'
 import ComponentGroupAssignModal from '@/components/ComponentGroupAssignModal.vue'
+import { DEGREE_LEVELS, degreeLevelLabel } from '@/constants/appConstants'
 import type {
   Curriculum,
   CreateCurriculumRequest,
   UpdateCurriculumRequest,
+  DegreeLevel,
 } from '@/models/curriculum'
 
 const curriculums = ref<Curriculum[]>([])
@@ -19,20 +21,42 @@ const router = useRouter()
 const loading = ref(false)
 const errorMessage = ref('')
 const alert = useAppAlert()
-watch(errorMessage, (message) => { if (message) alert.error(message) })
+watch(errorMessage, (message) => {
+  if (message) alert.error(message)
+})
 
 const isFormOpen = ref(false)
 const editingId = ref<number | null>(null)
 const assigningCurriculum = ref<Curriculum | null>(null)
 
 const search = ref('')
+const degreeLevel = ref<DegreeLevel | null>(null)
 
-const DEFAULT_DEGREE = {
-  nameTh: 'วิทยาศาสตรบัณฑิต',
-  nameEn: 'Bachelor of Science',
-  abbrTh: 'วท.บ.',
-  abbrEn: 'B.Sc.',
-} as const
+const DEFAULT_DEGREES: Record<
+  DegreeLevel,
+  { nameTh: string; nameEn: string; abbrTh: string; abbrEn: string }
+> = {
+  BACHELOR: {
+    nameTh: 'วิทยาศาสตรบัณฑิต',
+    nameEn: 'Bachelor of Science',
+    abbrTh: 'วท.บ.',
+    abbrEn: 'B.Sc.',
+  },
+  MASTER: {
+    nameTh: 'วิทยาศาสตรมหาบัณฑิต',
+    nameEn: 'Master of Science',
+    abbrTh: 'วท.ม.',
+    abbrEn: 'M.Sc.',
+  },
+  DOCTORATE: {
+    nameTh: 'ปรัชญาดุษฎีบัณฑิต',
+    nameEn: 'Doctor of Philosophy',
+    abbrTh: 'ปร.ด.',
+    abbrEn: 'Ph.D.',
+  },
+}
+
+const DEFAULT_DEGREE = DEFAULT_DEGREES.BACHELOR
 
 const form = reactive<CreateCurriculumRequest>({
   curriculumCode: '',
@@ -40,6 +64,7 @@ const form = reactive<CreateCurriculumRequest>({
   curriculumNameEn: null,
   curriculumYear: 2568,
   startAcademicYear: 2568,
+  degreeLevel: 'BACHELOR',
   degreeNameTh: DEFAULT_DEGREE.nameTh,
   degreeNameEn: DEFAULT_DEGREE.nameEn,
   degreeAbbrTh: DEFAULT_DEGREE.abbrTh,
@@ -47,6 +72,14 @@ const form = reactive<CreateCurriculumRequest>({
   status: 'ACTIVE',
   description: null,
 })
+
+const applyDegreeDefaults = () => {
+  const degree = DEFAULT_DEGREES[form.degreeLevel]
+  form.degreeNameTh = degree.nameTh
+  form.degreeNameEn = degree.nameEn
+  form.degreeAbbrTh = degree.abbrTh
+  form.degreeAbbrEn = degree.abbrEn
+}
 
 const resetForm = () => {
   editingId.value = null
@@ -56,6 +89,7 @@ const resetForm = () => {
   form.curriculumNameEn = null
   form.curriculumYear = 2568
   form.startAcademicYear = 2568
+  form.degreeLevel = 'BACHELOR'
   form.degreeNameTh = DEFAULT_DEGREE.nameTh
   form.degreeNameEn = DEFAULT_DEGREE.nameEn
   form.degreeAbbrTh = DEFAULT_DEGREE.abbrTh
@@ -71,6 +105,7 @@ const loadCurriculums = async () => {
   try {
     const response = await curriculumService.getAll({
       search: search.value || null,
+      degreeLevel: degreeLevel.value,
       pageIndex: 1,
       pageSize: 50,
     })
@@ -96,6 +131,7 @@ const openEditForm = (item: Curriculum) => {
   form.curriculumNameEn = item.curriculumNameEn
   form.curriculumYear = item.curriculumYear
   form.startAcademicYear = item.startAcademicYear
+  form.degreeLevel = item.degreeLevel
   form.degreeNameTh = item.degreeNameTh
   form.degreeNameEn = item.degreeNameEn
   form.degreeAbbrTh = item.degreeAbbrTh
@@ -115,6 +151,7 @@ const submitForm = async () => {
         curriculumNameEn: form.curriculumNameEn,
         curriculumYear: form.curriculumYear,
         startAcademicYear: form.startAcademicYear,
+        degreeLevel: form.degreeLevel,
         degreeNameTh: form.degreeNameTh,
         degreeNameEn: form.degreeNameEn,
         degreeAbbrTh: form.degreeAbbrTh,
@@ -148,40 +185,51 @@ const deleteCurriculum = async (id: number) => {
   }
 }
 
-const manageMajors = (curriculumId: number) =>
-  router.push(`/curriculums/${curriculumId}/majors`)
-const assignGroups = (curriculum: Curriculum) => { assigningCurriculum.value = curriculum }
+const manageMajors = (curriculumId: number) => router.push(`/curriculums/${curriculumId}/majors`)
+const assignGroups = (curriculum: Curriculum) => {
+  assigningCurriculum.value = curriculum
+}
 
 useAutoFilter(search, loadCurriculums)
+watch(degreeLevel, loadCurriculums)
 onMounted(() => {
   loadCurriculums()
 })
 </script>
 
 <template>
-  <section class="page">
-    <div class="page-header">
+  <section class="page min-w-0 text-slate-900">
+    <div class="page-header mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1>จัดการหลักสูตร</h1>
         <p>ข้อมูลหลักสูตรภายในคณะ</p>
       </div>
 
-      <button v-if="canManage" class="primary" @click="openCreateForm">
+      <button
+        v-if="canManage"
+        class="primary bg-blue-600 text-white hover:bg-blue-700"
+        @click="openCreateForm"
+      >
         เพิ่มหลักสูตร
       </button>
     </div>
 
-    <div class="toolbar filter-toolbar">
+    <div class="toolbar filter-toolbar mb-4 flex flex-wrap items-end gap-3">
       <input
         v-model="search"
         type="text"
         placeholder="ค้นหารหัสหลักสูตร / ชื่อหลักสูตร"
         @keyup.enter="loadCurriculums"
       />
-
+      <select v-model="degreeLevel">
+        <option :value="null">ทุกระดับหลักสูตร</option>
+        <option v-for="level in DEGREE_LEVELS" :key="level.value" :value="level.value">
+          {{ level.label }}
+        </option>
+      </select>
     </div>
 
-    <div class="table-card">
+    <div class="table-card overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table>
         <thead>
           <tr>
@@ -189,19 +237,20 @@ onMounted(() => {
             <th>ชื่อหลักสูตร</th>
             <th>ปีหลักสูตร</th>
             <th>ปีที่เริ่มใช้</th>
+            <th>ระดับหลักสูตร</th>
             <th>วุฒิการศึกษา</th>
             <th>สถานะ</th>
-            <th class="actions">จัดการ</th>
+            <th class="actions text-right">จัดการ</th>
           </tr>
         </thead>
 
         <tbody>
           <tr v-if="loading">
-            <td colspan="7">กำลังโหลดข้อมูล...</td>
+            <td colspan="8">กำลังโหลดข้อมูล...</td>
           </tr>
 
           <tr v-else-if="curriculums.length === 0">
-            <td colspan="7">ไม่พบข้อมูล</td>
+            <td colspan="8">ไม่พบข้อมูล</td>
           </tr>
 
           <tr v-for="item in curriculums" :key="item.curriculumId">
@@ -209,16 +258,28 @@ onMounted(() => {
             <td>{{ item.curriculumNameTh }}</td>
             <td>{{ item.curriculumYear }}</td>
             <td>{{ item.startAcademicYear }}</td>
+            <td>{{ degreeLevelLabel(item.degreeLevel) }}</td>
             <td>{{ item.degreeNameTh }}</td>
             <td>
-              <span class="status">
+              <span
+                class="status inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700"
+              >
                 {{ item.status }}
               </span>
             </td>
-            <td class="actions">
-              <button class="primary" @click="manageMajors(item.curriculumId)">จัดการสาขา</button>
+            <td class="actions text-right">
+              <button
+                class="primary bg-blue-600 text-white hover:bg-blue-700"
+                @click="manageMajors(item.curriculumId)"
+              >
+                จัดการสาขา
+              </button>
               <button v-if="canManage" @click="openEditForm(item)">แก้ไข</button>
-              <button v-if="canManage" class="danger" @click="deleteCurriculum(item.curriculumId)">
+              <button
+                v-if="canManage"
+                class="danger bg-red-600 text-white hover:bg-red-700"
+                @click="deleteCurriculum(item.curriculumId)"
+              >
                 ลบ
               </button>
             </td>
@@ -226,18 +287,31 @@ onMounted(() => {
         </tbody>
       </table>
     </div>
-    <ComponentGroupAssignModal v-if="canManage" :open="!!assigningCurriculum" :curriculum="assigningCurriculum" @close="assigningCurriculum = null" />
+    <ComponentGroupAssignModal
+      v-if="canManage"
+      :open="!!assigningCurriculum"
+      :curriculum="assigningCurriculum"
+      @close="assigningCurriculum = null"
+    />
 
-    <div v-if="canManage && isFormOpen" class="modal-backdrop">
-      <div class="modal">
+    <div
+      v-if="canManage && isFormOpen"
+      class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
+    >
+      <div
+        class="modal max-h-[90vh] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      >
         <div class="modal-header">
           <h2>{{ editingId ? 'แก้ไขหลักสูตร' : 'เพิ่มหลักสูตร' }}</h2>
-          <button class="ghost" @click="isFormOpen = false">
+          <button
+            class="ghost bg-transparent text-slate-600 hover:bg-slate-100"
+            @click="isFormOpen = false"
+          >
             ปิด
           </button>
         </div>
 
-        <form @submit.prevent="submitForm" class="form-grid">
+        <form @submit.prevent="submitForm" class="form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
           <div class="form-group">
             <label>รหัสหลักสูตร</label>
             <input v-model="form.curriculumCode" required />
@@ -261,6 +335,15 @@ onMounted(() => {
           <div class="form-group">
             <label>ปีที่เริ่มใช้</label>
             <input v-model.number="form.startAcademicYear" type="number" required />
+          </div>
+
+          <div class="form-group">
+            <label>ระดับหลักสูตร</label>
+            <select v-model="form.degreeLevel" required @change="applyDegreeDefaults">
+              <option v-for="level in DEGREE_LEVELS" :key="level.value" :value="level.value">
+                {{ level.label }}
+              </option>
+            </select>
           </div>
 
           <div class="form-group">
@@ -296,12 +379,16 @@ onMounted(() => {
             <textarea v-model="form.description" rows="3" />
           </div>
 
-          <div class="form-actions full">
-            <button type="button" class="ghost" @click="isFormOpen = false">
+          <div class="form-actions full flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              class="ghost bg-transparent text-slate-600 hover:bg-slate-100"
+              @click="isFormOpen = false"
+            >
               ยกเลิก
             </button>
 
-            <button type="submit" class="primary">
+            <button type="submit" class="primary bg-blue-600 text-white hover:bg-blue-700">
               บันทึก
             </button>
           </div>
@@ -345,7 +432,7 @@ textarea {
   padding: 10px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 button {

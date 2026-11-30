@@ -170,7 +170,7 @@ const save = async () => {
 </script>
 
 <template>
-  <section class="page">
+  <section class="page min-w-0 text-slate-900">
     <header>
       <div>
         <h1>
@@ -195,7 +195,7 @@ const save = async () => {
     </header>
 
     <form
-      class="card grid"
+      class="card grid rounded-xl border border-slate-200 bg-white shadow-sm"
       @submit.prevent="save"
     >
       <!-- =========================
@@ -296,7 +296,7 @@ const save = async () => {
         </button>
 
         <button
-          class="primary"
+          class="primary bg-blue-600 text-white hover:bg-blue-700"
           :disabled="
             saving || loading
           "

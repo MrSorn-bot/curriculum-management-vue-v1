@@ -163,100 +163,30 @@ onMounted(load)
 </script>
 
 <template>
-  <section>
-    <header>
-      <div>
-        <h1>คลังหน่วยกิต: {{ sourceLabel }}</h1>
-        <p>รายวิชาปกติที่เทียบได้จากหลักสูตร/รายวิชาระยะสั้นนี้</p>
-      </div>
-      <div class="header-actions">
-        <button @click="router.push({ name: 'short-course-transfers' })">กลับ</button>
-        <button v-if="canManage" :disabled="!fixedSource" @click="editShortCourse">แก้ไขหลักสูตร</button>
-        <button v-if="canManage" class="primary" :disabled="!fixedSource" @click="openCreate">เพิ่มรายวิชาที่เทียบได้</button>
-      </div>
+  <section class="grid gap-5 text-slate-900">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div><h1 class="m-0 text-3xl font-bold text-blue-950">คลังหน่วยกิต: {{ sourceLabel }}</h1><p class="mt-1.5 text-slate-500">รายวิชาปกติที่เทียบได้จากหลักสูตร/รายวิชาระยะสั้นนี้</p></div>
+      <div class="flex flex-wrap gap-2"><button class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50" @click="router.push({ name: 'short-course-transfers' })">กลับ</button><button v-if="canManage" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50" :disabled="!fixedSource" @click="editShortCourse">แก้ไขหลักสูตร</button><button v-if="canManage" class="rounded-lg bg-purple-600 px-4 py-2.5 font-semibold text-white hover:bg-purple-700 disabled:opacity-50" :disabled="!fixedSource" @click="openCreate">เพิ่มรายวิชาที่เทียบได้</button></div>
     </header>
 
-    <p v-if="error" class="error notice">{{ error }}</p>
+    <p v-if="error" class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-red-700">{{ error }}</p>
+    <div class="flex flex-wrap gap-3" aria-live="polite"><span class="rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-slate-700">เทียบได้ <strong class="text-teal-700">{{ transferCourseCount }}</strong> รายวิชา</span><span class="rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-slate-700">รวมหน่วยกิตที่เทียบได้ <strong class="text-green-700">{{ totalTransferCredits }}</strong> หน่วยกิต</span></div>
 
-    <div class="summary" aria-live="polite">
-      <span>เทียบได้ <strong>{{ transferCourseCount }}</strong> รายวิชา</span>
-      <span>รวมหน่วยกิตที่เทียบได้ <strong>{{ totalTransferCredits }}</strong> หน่วยกิต</span>
+    <div class="grid grid-cols-1 gap-3 rounded-xl border border-teal-200 bg-teal-50/60 p-4 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1.2fr_1fr_auto]">
+      <input v-model="search" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" type="search" placeholder="ค้นหา ID รหัส หรือชื่อรายวิชาปกติ" />
+      <select v-model="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" @change="loadItems"><option :value="null">ทุกสถานะ</option><option>ACTIVE</option><option>INACTIVE</option></select>
+      <select v-model="sortBy" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" @change="loadItems"><option value="targetCourseNameTh">ชื่อรายวิชาปกติ</option><option value="targetCourseCode">รหัสรายวิชาปกติ</option><option value="transferCredits">หน่วยกิตที่เทียบได้</option><option value="status">สถานะ</option><option value="shortCourseTransferId">ลำดับรายการ</option></select>
+      <select v-model="sortDirection" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" @change="loadItems"><option value="asc">น้อยไปมาก</option><option value="desc">มากไปน้อย</option></select>
+      <button class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50" @click="clearFilters">ล้างตัวกรอง</button>
     </div>
 
-    <div class="filters">
-      <input v-model="search" type="search" placeholder="ค้นหา ID รหัส หรือชื่อรายวิชาปกติ" />
-      <select v-model="status" @change="loadItems">
-        <option :value="null">ทุกสถานะ</option>
-        <option>ACTIVE</option>
-        <option>INACTIVE</option>
-      </select>
-      <select v-model="sortBy" @change="loadItems">
-        <option value="targetCourseNameTh">ชื่อรายวิชาปกติ</option>
-        <option value="targetCourseCode">รหัสรายวิชาปกติ</option>
-        <option value="transferCredits">หน่วยกิตที่เทียบได้</option>
-        <option value="status">สถานะ</option>
-        <option value="shortCourseTransferId">ลำดับรายการ</option>
-      </select>
-      <select v-model="sortDirection" @change="loadItems">
-        <option value="asc">น้อยไปมาก</option>
-        <option value="desc">มากไปน้อย</option>
-      </select>
-      <button @click="clearFilters">ล้างตัวกรอง</button>
+    <div class="overflow-x-auto rounded-xl border border-teal-200 bg-white shadow-sm">
+      <table class="w-full min-w-[900px] border-collapse text-left"><thead><tr class="bg-teal-50 text-slate-700"><th class="px-4 py-3">รายวิชาปกติที่เทียบได้</th><th class="px-4 py-3">หน่วยกิตรายวิชา</th><th class="px-4 py-3">หน่วยกิตที่เทียบได้</th><th class="px-4 py-3">สถานะ</th><th class="px-4 py-3">จัดการ</th></tr></thead><tbody>
+        <tr v-for="item in items" :key="item.shortCourseTransferId" class="border-t border-slate-100 hover:bg-teal-50/40"><td class="px-4 py-3"><strong>{{ targetLabel(item) }}</strong><small v-if="item.targetCourseNameEn" class="mt-1 block text-slate-500">{{ item.targetCourseNameEn }}</small></td><td class="px-4 py-3">{{ item.targetCourseCredit }}</td><td class="px-4 py-3"><span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 font-semibold text-green-700">{{ item.transferCredits }}</span></td><td class="px-4 py-3">{{ item.status }}</td><td class="px-4 py-3"><div class="flex justify-end gap-2"><button v-if="canManage" class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50" @click="edit(item)">แก้ไข</button><button v-if="canManage" class="rounded-lg bg-red-600 px-3 py-2 font-semibold text-white hover:bg-red-700" @click="remove(item.shortCourseTransferId)">ลบ</button></div></td></tr>
+        <tr v-if="!loading && !items.length"><td colspan="5" class="px-4 py-8 text-center text-slate-500">ยังไม่มีรายวิชาที่เทียบได้สำหรับรายการนี้</td></tr><tr v-if="loading"><td colspan="5" class="bg-teal-50 px-4 py-8 text-center text-teal-700">กำลังโหลดข้อมูล...</td></tr>
+      </tbody></table>
     </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>รายวิชาปกติที่เทียบได้</th>
-            <th>หน่วยกิตรายวิชา</th>
-            <th>หน่วยกิตที่เทียบได้</th>
-            <th>สถานะ</th>
-            <th>จัดการ</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in items" :key="item.shortCourseTransferId">
-            <td>
-              <strong>{{ targetLabel(item) }}</strong>
-              <small v-if="item.targetCourseNameEn">{{ item.targetCourseNameEn }}</small>
-            </td>
-            <td>{{ item.targetCourseCredit }}</td>
-            <td>{{ item.transferCredits }}</td>
-            <td>{{ item.status }}</td>
-            <td class="row-actions">
-              <button v-if="canManage" @click="edit(item)">แก้ไข</button>
-              <button v-if="canManage" class="danger" @click="remove(item.shortCourseTransferId)">ลบ</button>
-            </td>
-          </tr>
-          <tr v-if="!loading && !items.length">
-            <td colspan="5" class="empty">ยังไม่มีรายวิชาที่เทียบได้สำหรับรายการนี้</td>
-          </tr>
-          <tr v-if="loading">
-            <td colspan="5" class="empty">กำลังโหลดข้อมูล...</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <ShortCourseTransferModal
-      v-if="canManage"
-      :open="modalOpen"
-      :fixed-source="fixedSource"
-      :editing-item="editingItem"
-      @close="closeModal"
-      @saved="loadItems"
-    />
-    <ShortCourseEditModal
-      v-if="canManage"
-      :open="editModalOpen"
-      :course-id="editCourseId"
-      @close="closeEditModal"
-      @saved="shortCourseSaved"
-    />
+    <ShortCourseTransferModal v-if="canManage" :open="modalOpen" :fixed-source="fixedSource" :editing-item="editingItem" @close="closeModal" @saved="loadItems" />
+    <ShortCourseEditModal v-if="canManage" :open="editModalOpen" :course-id="editCourseId" @close="closeEditModal" @saved="shortCourseSaved" />
   </section>
 </template>
-
-<style scoped>
-header,.header-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{margin:0}header p{margin:6px 0 0;color:#64748b}.summary{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.summary span{padding:10px 14px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#334155}.filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.filters input{flex:2 1 280px}.filters select{flex:1 1 150px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:12px;border:1px solid #e2e8f0;text-align:left;vertical-align:top}td:first-child strong,td:first-child small{display:block}td:first-child small{margin-top:4px;color:#64748b}button{padding:8px 12px;border:0;border-radius:8px;margin-left:5px;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.primary{background:#2563eb;color:#fff}.danger{background:#ef4444;color:#fff}.error{color:#dc2626}.notice{margin:14px 0;padding:12px;border-radius:10px;background:#fff}.empty{text-align:center;color:#64748b;padding:18px}.row-actions{white-space:nowrap}@media(max-width:760px){header{align-items:flex-start;flex-direction:column}.header-actions{flex-wrap:wrap}.row-actions{white-space:normal}}
-</style>

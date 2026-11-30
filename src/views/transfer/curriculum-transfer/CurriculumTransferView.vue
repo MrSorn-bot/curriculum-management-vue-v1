@@ -588,7 +588,7 @@ onMounted(load)
 
     <div class="content-card">
 
-      <header class="page-header">
+      <header class="page-header mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2>
             คู่หลักสูตรและสาขาสำหรับเทียบรายวิชา
@@ -601,7 +601,7 @@ onMounted(load)
 
         <button
           v-if="canManage"
-          class="primary"
+          class="primary bg-blue-600 text-white hover:bg-blue-700"
           type="button"
           @click="create"
         >
@@ -612,7 +612,7 @@ onMounted(load)
       <!-- Error -->
       <p
         v-if="error && !open"
-        class="message error"
+        class="message error rounded-lg px-3.5 py-3 text-red-700"
       >
         {{ error }}
       </p>
@@ -621,7 +621,7 @@ onMounted(load)
            TABLE
       =================================================== -->
 
-      <div class="table-wrap">
+      <div class="table-wrap overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table>
           <thead>
             <tr>
@@ -656,7 +656,7 @@ onMounted(load)
             <!-- Loading -->
             <tr v-if="loading">
               <td
-                class="empty"
+                class="empty text-center text-slate-500"
                 colspan="6"
               >
                 กำลังโหลดข้อมูล...
@@ -670,7 +670,7 @@ onMounted(load)
               "
             >
               <td
-                class="empty"
+                class="empty text-center text-slate-500"
                 colspan="6"
               >
                 ไม่พบข้อมูล
@@ -725,19 +725,16 @@ onMounted(load)
 
               <td>
                 <span
-                  class="status"
-                  :class="
-                    item.status
-                      .toLowerCase()
-                  "
+                  class="status inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700"
+                  :class="item.status .toLowerCase()"
                 >
                   {{ item.status }}
                 </span>
               </td>
 
-              <td class="row-actions">
+              <td class="row-actions flex flex-wrap items-center justify-end gap-2">
                 <button
-                  class="primary"
+                  class="primary bg-blue-600 text-white hover:bg-blue-700"
                   type="button"
                   @click="
                     compareCourses(item)
@@ -756,7 +753,7 @@ onMounted(load)
 
                 <button
                   v-if="canManage"
-                  class="danger"
+                  class="danger bg-red-600 text-white hover:bg-red-700"
                   type="button"
                   @click="
                     remove(
@@ -779,7 +776,7 @@ onMounted(load)
 
     <div
       v-if="canManage && open"
-      class="backdrop"
+      class="backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
       @click.self="
         open = false
       "
@@ -809,7 +806,7 @@ onMounted(load)
         <!-- Error -->
         <p
           v-if="error"
-          class="message error modal-error"
+          class="message error modal-error rounded-lg px-3.5 py-3 text-red-700"
         >
           {{ error }}
         </p>
@@ -932,7 +929,7 @@ onMounted(load)
               oldCurriculumId &&
               oldMajors.length === 0
             "
-            class="field-hint warning"
+            class="field-hint warning bg-amber-500 text-white hover:bg-amber-600"
           >
             ไม่พบสาขาวิชาภายใต้หลักสูตรนี้
           </p>
@@ -1070,7 +1067,7 @@ onMounted(load)
               newCurriculumId &&
               newMajors.length === 0
             "
-            class="field-hint warning"
+            class="field-hint warning bg-amber-500 text-white hover:bg-amber-600"
           >
             ไม่พบสาขาวิชาภายใต้หลักสูตรนี้
           </p>
@@ -1102,7 +1099,7 @@ onMounted(load)
              ACTIONS
         =================================================== -->
 
-        <div class="form-actions">
+        <div class="form-actions flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             :disabled="saving"
@@ -1114,7 +1111,7 @@ onMounted(load)
           </button>
 
           <button
-            class="primary"
+            class="primary bg-blue-600 text-white hover:bg-blue-700"
             type="submit"
             :disabled="saving"
           >
@@ -1266,7 +1263,7 @@ th {
 
   color: #475569;
 
-  font-size: 14px;
+  font-size: 15px;
 }
 
 tbody tr:last-child td {
@@ -1432,7 +1429,7 @@ button:disabled {
 .modal-heading p {
   margin-top: 4px;
 
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .backdrop label {
@@ -1524,7 +1521,7 @@ select:disabled {
 .section-heading span {
   color: #64748b;
 
-  font-size: 13px;
+  font-size: 16px;
 }
 
 /* =========================================================
@@ -1548,7 +1545,7 @@ select:disabled {
 
   color: #334155;
 
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .selected-curriculum strong {
@@ -1584,7 +1581,7 @@ select:disabled {
 }
 
 .compare-divider strong {
-  font-size: 13px;
+  font-size: 16px;
 }
 
 /* =========================================================

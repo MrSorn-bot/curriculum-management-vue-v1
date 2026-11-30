@@ -18,6 +18,16 @@ export interface CurriculumSimilarityCheckRequest {
   curriculumYear?: number | null
 }
 
+export interface MajorSimilarityCheckRequest {
+  entityId?: number | null
+  curriculumId?: number | null
+  nameTh?: string | null
+  nameEn?: string | null
+  description?: string | null
+  careerDescription?: string | null
+  curriculumYear?: number | null
+}
+
 export interface SimilarityCheckResult {
   entityId: number
   code: string | null
@@ -29,4 +39,6 @@ export interface SimilarityCheckResult {
   codeSimilarity: number
   nameSimilarity: number
   descriptionSimilarity: number | null
+  contextCode?: string | null
+  contextName?: string | null
 }

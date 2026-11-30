@@ -175,18 +175,18 @@ const save = async () => {
 </script>
 
 <template>
-  <div v-if="open" class="backdrop" @click.self="emit('close')">
-    <form class="modal" @submit.prevent="save">
+  <div v-if="open" class="backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4" @click.self="emit('close')">
+    <form class="modal max-h-[90vh] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-2xl" @submit.prevent="save">
       <header>
         <div>
           <h2>{{ isEditing ? 'แก้ไขหลักสูตรระยะสั้น' : 'เพิ่มหลักสูตรระยะสั้น' }}</h2>
           <p v-if="courseReference">เลขอ้างอิงปัจจุบัน: {{ courseReference }}</p>
         </div>
-        <button type="button" class="ghost" @click="emit('close')">ปิด</button>
+        <button type="button" class="ghost bg-transparent text-slate-600 hover:bg-slate-100" @click="emit('close')">ปิด</button>
       </header>
 
-      <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="loading" class="muted">กำลังโหลดข้อมูล...</p>
+      <p v-if="error" class="error text-red-700">{{ error }}</p>
+      <p v-if="loading" class="muted text-slate-500">กำลังโหลดข้อมูล...</p>
       <template v-else>
         <div class="grid">
           <label class="full">สาขาเจ้าของ
@@ -230,7 +230,7 @@ const save = async () => {
         </div>
         <footer>
           <button type="button" @click="emit('close')">ยกเลิก</button>
-          <button class="primary" :disabled="saving">
+          <button class="primary bg-blue-600 text-white hover:bg-blue-700" :disabled="saving">
             {{ saving ? 'กำลังบันทึก...' : 'บันทึก' }}
           </button>
         </footer>

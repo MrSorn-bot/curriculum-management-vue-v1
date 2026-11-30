@@ -21,7 +21,10 @@ export const LECTURER_ROLE_TYPES = [
 ] as const
 
 export const DEGREE_LEVELS = [
-  'ปริญญาตรี',
-  'ปริญญาโท',
-  'ปริญญาเอก',
+  { value: 'BACHELOR', label: 'ปริญญาตรี' },
+  { value: 'MASTER', label: 'ปริญญาโท' },
+  { value: 'DOCTORATE', label: 'ปริญญาเอก' },
 ] as const
+
+export const degreeLevelLabel = (value: string | null | undefined) =>
+  DEGREE_LEVELS.find((item) => item.value === value)?.label ?? value ?? '-'

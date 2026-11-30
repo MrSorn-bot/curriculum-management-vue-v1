@@ -21,7 +21,7 @@ const handleLogin = async () => {
       rememberMe: rememberMe.value,
     })
 
-    router.push('/dashboard')
+    await router.replace(authStore.isStaff ? '/dashboard' : '/browse')
   } catch {
     errorMessage.value = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'
   }
@@ -29,127 +29,62 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <main class="login-page">
-    <section class="login-card">
-      <h1>เข้าสู่ระบบ</h1>
-      <p>ระบบจัดการข้อมูลหลักสูตรและรายวิชา</p>
+  <main class="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
+    <section class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl">
+      <div class="mb-6">
+        <span
+          class="mb-3 inline-flex rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700"
+          >Curriculum &amp; Course</span
+        >
+        <h1 class="m-0 text-3xl font-bold text-blue-950">เข้าสู่ระบบ</h1>
+        <p class="mt-2 text-slate-500">ระบบจัดการข้อมูลหลักสูตรและรายวิชา</p>
+      </div>
 
-      <form @submit.prevent="handleLogin">
-        <div class="form-group">
-          <label>อีเมลหรือชื่อผู้ใช้</label>
+      <form class="grid gap-4" @submit.prevent="handleLogin">
+        <div>
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700"
+            >อีเมลหรือชื่อผู้ใช้</label
+          >
           <input
             v-model="userNameOrEmail"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             type="text"
             placeholder="admin@example.com"
             required
           />
         </div>
-
-        <div class="form-group">
-          <label>รหัสผ่าน</label>
+        <div>
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700">รหัสผ่าน</label>
           <input
             v-model="password"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             type="password"
             placeholder="กรอกรหัสผ่าน"
             required
           />
         </div>
-
-        <label class="remember-me">
-          <input v-model="rememberMe" type="checkbox" />
+        <label class="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-600">
+          <input
+            v-model="rememberMe"
+            class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            type="checkbox"
+          />
           <span>จดจำฉัน</span>
         </label>
-
-        <p v-if="errorMessage" class="error">
+        <p
+          v-if="errorMessage"
+          class="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+        >
           {{ errorMessage }}
         </p>
-
-        <button type="submit" :disabled="authStore.loading">
+        <button
+          class="mt-1 w-full rounded-lg bg-blue-600 px-4 py-3 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          type="submit"
+          :disabled="authStore.loading"
+        >
           {{ authStore.loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ' }}
         </button>
       </form>
     </section>
   </main>
 </template>
-
-<style scoped>
-.login-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f5f7fb;
-}
-
-.login-card {
-  width: 100%;
-  max-width: 420px;
-  padding: 32px;
-  background: white;
-  border-radius: 18px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
-}
-
-.login-card h1 {
-  margin: 0;
-  font-size: 28px;
-}
-
-.login-card p {
-  margin: 8px 0 24px;
-  color: #64748b;
-}
-
-.form-group {
-  margin-bottom: 16px;
-}
-
-label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-
-.form-group input {
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  font-size: 15px;
-}
-
-.remember-me {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  margin-bottom: 16px;
-  cursor: pointer;
-}
-
-.remember-me input {
-  margin: 0;
-}
-
-button {
-  width: 100%;
-  margin-top: 8px;
-  padding: 12px;
-  border: none;
-  border-radius: 10px;
-  background: #2563eb;
-  color: white;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.error {
-  color: #dc2626;
-  font-size: 14px;
-}
-</style>

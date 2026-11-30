@@ -549,7 +549,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="page">
+  <section class="page min-w-0 text-slate-900">
     <nav v-if="isContextual && contextMajor" class="breadcrumb">
       <RouterLink to="/curriculums">หลักสูตร</RouterLink>
       <span>›</span>
@@ -558,7 +558,7 @@ onMounted(async () => {
       <span>กลุ่มวิชา</span>
     </nav>
 
-    <div class="page-header">
+    <div class="page-header mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1>
           {{ isContextual ? `กลุ่มวิชาในสาขา: ${contextMajor?.majorNameTh ?? ''}` : 'กลุ่มวิชาในโครงสร้างหลักสูตร' }}
@@ -575,11 +575,11 @@ onMounted(async () => {
         >
           กลับไปหน้าสาขา
         </button>
-        <button v-if="canManage" class="primary" type="button" @click="openCreate">เพิ่มกลุ่มวิชา</button>
+        <button v-if="canManage" class="primary bg-blue-600 text-white hover:bg-blue-700" type="button" @click="openCreate">เพิ่มกลุ่มวิชา</button>
       </div>
     </div>
 
-    <div class="toolbar filter-toolbar">
+    <div class="toolbar filter-toolbar mb-4 flex flex-wrap items-end gap-3">
       <input v-model.trim="search" placeholder="ค้นหาหมวด/กลุ่มวิชา" @keyup.enter="loadItems" />
 
       <select v-if="!isContextual" v-model.number="filterCurriculumId" @change="onFilterCurriculum">
@@ -625,7 +625,7 @@ onMounted(async () => {
       <button type="button" @click="clearFilters">ล้างตัวกรอง</button>
     </div>
 
-    <div class="table-card">
+    <div class="table-card overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table>
         <thead>
           <tr>
@@ -655,20 +655,20 @@ onMounted(async () => {
             <td>{{ item.groupTypeNameTh }}</td>
             <td>{{ item.minCredits }}</td>
             <td>{{ item.sortOrder }}</td>
-            <td class="actions">
-              <button class="primary" type="button" @click="manageCourses(item.componentGroupId)">
+            <td class="actions text-right">
+              <button class="primary bg-blue-600 text-white hover:bg-blue-700" type="button" @click="manageCourses(item.componentGroupId)">
                 จัดการรายวิชา
               </button>
               <button v-if="canManage" type="button" @click="openEdit(item)">แก้ไข</button>
-              <button v-if="canManage" class="danger" type="button" @click="remove(item.componentGroupId)">ลบ</button>
+              <button v-if="canManage" class="danger bg-red-600 text-white hover:bg-red-700" type="button" @click="remove(item.componentGroupId)">ลบ</button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div v-if="canManage && isFormOpen" class="modal-backdrop">
-      <form class="modal" @submit.prevent="submit">
+    <div v-if="canManage && isFormOpen" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4">
+      <form class="modal max-h-[90vh] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-2xl" @submit.prevent="submit">
         <div class="modal-header">
           <h2>{{ editingId ? 'แก้ไขกลุ่มวิชา' : 'เพิ่มกลุ่มวิชา' }}</h2>
           <button type="button" @click="closeForm">ปิด</button>
@@ -817,9 +817,9 @@ onMounted(async () => {
           </div>
         </template>
 
-        <div class="form-actions">
+        <div class="form-actions flex flex-wrap items-center justify-end gap-2">
           <button type="button" @click="closeForm">ยกเลิก</button>
-          <button class="primary" :disabled="saving || (!editingId && !canSubmitCreate)">
+          <button class="primary bg-blue-600 text-white hover:bg-blue-700" :disabled="saving || (!editingId && !canSubmitCreate)">
             {{ saving ? 'กำลังบันทึก...' : 'บันทึก' }}
           </button>
         </div>

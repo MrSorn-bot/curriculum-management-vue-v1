@@ -97,93 +97,36 @@ onMounted(load)
 </script>
 
 <template>
-  <section>
-    <header>
-      <div>
-        <h1>คลังหน่วยกิตหลักสูตรระยะสั้น</h1>
-        <p>เลือกหลักสูตร/รายวิชาระยะสั้นเพื่อดูรายวิชาปกติที่เทียบได้</p>
-      </div>
-      <div class="header-actions">
-        <button v-if="canManage" class="primary" @click="createShortCourse">เพิ่มหลักสูตรระยะสั้น</button>
-      </div>
+  <section class="grid gap-5 text-slate-900">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div><h1 class="m-0 text-3xl font-bold text-blue-950">คลังหน่วยกิตหลักสูตรระยะสั้น</h1><p class="mt-1.5 text-slate-500">เลือกหลักสูตร/รายวิชาระยะสั้นเพื่อดูรายวิชาปกติที่เทียบได้</p></div>
+      <div class="flex flex-wrap gap-2"><button v-if="canManage" class="rounded-lg bg-purple-600 px-4 py-2.5 font-semibold text-white hover:bg-purple-700" @click="createShortCourse">เพิ่มหลักสูตรระยะสั้น</button></div>
     </header>
 
-    <p v-if="error" class="error notice">{{ error }}</p>
-    <div class="filters">
-      <input v-model="search" type="search" placeholder="ค้นหารหัสหรือชื่อหลักสูตรระยะสั้น" />
-      <select v-model="status" @change="load">
-        <option :value="null">ทุกสถานะ</option>
-        <option>ACTIVE</option>
-        <option>INACTIVE</option>
-      </select>
-      <select v-model="sortBy" @change="load">
-        <option value="sourceCourseNameTh">ชื่อหลักสูตรระยะสั้น</option>
-        <option value="transferCourseCount">จำนวนรายวิชาที่เทียบได้</option>
-        <option value="totalTransferCredits">รวมหน่วยกิตที่เทียบได้</option>
-        <option value="sourceCourseId">ID หลักสูตรระยะสั้น</option>
-        <option value="status">สถานะหลักสูตรระยะสั้น</option>
-      </select>
-      <select v-model="sortDirection" @change="load">
-        <option value="asc">น้อยไปมาก</option>
-        <option value="desc">มากไปน้อย</option>
-      </select>
-      <button @click="clearFilters">ล้างตัวกรอง</button>
+    <p v-if="error" class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-red-700">{{ error }}</p>
+    <div class="grid grid-cols-1 gap-3 rounded-xl border border-purple-200 bg-purple-50/60 p-4 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1.2fr_1fr_auto]">
+      <input v-model="search" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100" type="search" placeholder="ค้นหารหัสหรือชื่อหลักสูตรระยะสั้น" />
+      <select v-model="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" @change="load"><option :value="null">ทุกสถานะ</option><option>ACTIVE</option><option>INACTIVE</option></select>
+      <select v-model="sortBy" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" @change="load"><option value="sourceCourseNameTh">ชื่อหลักสูตรระยะสั้น</option><option value="transferCourseCount">จำนวนรายวิชาที่เทียบได้</option><option value="totalTransferCredits">รวมหน่วยกิตที่เทียบได้</option><option value="sourceCourseId">ID หลักสูตรระยะสั้น</option><option value="status">สถานะหลักสูตรระยะสั้น</option></select>
+      <select v-model="sortDirection" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5" @change="load"><option value="asc">น้อยไปมาก</option><option value="desc">มากไปน้อย</option></select>
+      <button class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50" @click="clearFilters">ล้างตัวกรอง</button>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>หลักสูตร/รายวิชาระยะสั้นต้นทาง</th>
-            <th>ปีหลักสูตร</th>
-            <th>จำนวนรายวิชาที่เทียบได้</th>
-            <th>รวมหน่วยกิตที่เทียบได้</th>
-            <th>สถานะ</th>
-            <th>จัดการ</th>
-          </tr>
-        </thead>
+    <div class="overflow-x-auto rounded-xl border border-purple-200 bg-white shadow-sm">
+      <table class="w-full min-w-[980px] border-collapse text-left">
+        <thead><tr class="bg-purple-50 text-slate-700"><th class="px-4 py-3">หลักสูตร/รายวิชาระยะสั้นต้นทาง</th><th class="px-4 py-3">ปีหลักสูตร</th><th class="px-4 py-3">จำนวนรายวิชาที่เทียบได้</th><th class="px-4 py-3">รวมหน่วยกิตที่เทียบได้</th><th class="px-4 py-3">สถานะ</th><th class="px-4 py-3">จัดการ</th></tr></thead>
         <tbody>
-          <tr v-for="item in items" :key="item.sourceCourseId">
-            <td>
-              <strong>{{ sourceLabel(item) }}</strong>
-              <small v-if="item.sourceCourseNameEn">{{ item.sourceCourseNameEn }}</small>
-            </td>
-            <td>{{ item.sourceCourseYear || '-' }}</td>
-            <td>{{ item.transferCourseCount }} รายวิชา</td>
-            <td>{{ item.totalTransferCredits }} หน่วยกิต</td>
-            <td>
-              <strong :class="item.sourceCourseStatus === 'ACTIVE' ? 'active-count' : 'inactive-count'">
-                {{ item.sourceCourseStatus }}
-              </strong>
-              <small class="transfer-status-counts">
-                รายการเทียบโอน: {{ item.activeCount }} ACTIVE / {{ item.inactiveCount }} INACTIVE
-              </small>
-            </td>
-            <td class="row-actions">
-              <button class="primary" @click="viewSource(item.sourceCourseId)">ดูรายวิชา</button>
-               <button v-if="canManage" @click="editShortCourse(item.sourceCourseId)">แก้ไขหลักสูตร</button>
-            </td>
+          <tr v-for="item in items" :key="item.sourceCourseId" class="border-t border-slate-100 hover:bg-purple-50/40">
+            <td class="border-l-4 border-l-purple-500 px-4 py-3"><strong>{{ sourceLabel(item) }}</strong><small v-if="item.sourceCourseNameEn" class="mt-1 block text-slate-500">{{ item.sourceCourseNameEn }}</small></td>
+            <td class="px-4 py-3">{{ item.sourceCourseYear || '-' }}</td><td class="px-4 py-3">{{ item.transferCourseCount }} รายวิชา</td><td class="px-4 py-3"><span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 font-semibold text-green-700">{{ item.totalTransferCredits }} หน่วยกิต</span></td>
+            <td class="px-4 py-3"><strong :class="item.sourceCourseStatus === 'ACTIVE' ? 'text-green-700' : 'text-slate-500'">{{ item.sourceCourseStatus }}</strong><small class="mt-1 block whitespace-nowrap text-slate-500">รายการเทียบโอน: {{ item.activeCount }} ACTIVE / {{ item.inactiveCount }} INACTIVE</small></td>
+            <td class="px-4 py-3"><div class="flex flex-wrap justify-end gap-2"><button class="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-700" @click="viewSource(item.sourceCourseId)">ดูรายวิชา</button><button v-if="canManage" class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50" @click="editShortCourse(item.sourceCourseId)">แก้ไขหลักสูตร</button></div></td>
           </tr>
-          <tr v-if="!loading && !items.length">
-            <td colspan="6" class="empty">ยังไม่มีหลักสูตร/รายวิชาระยะสั้น</td>
-          </tr>
-          <tr v-if="loading">
-            <td colspan="6" class="empty">กำลังโหลดข้อมูล...</td>
-          </tr>
+          <tr v-if="!loading && !items.length"><td colspan="6" class="px-4 py-8 text-center text-slate-500">ยังไม่มีหลักสูตร/รายวิชาระยะสั้น</td></tr>
+          <tr v-if="loading"><td colspan="6" class="bg-purple-50 px-4 py-8 text-center text-purple-700">กำลังโหลดข้อมูล...</td></tr>
         </tbody>
       </table>
     </div>
-
-    <ShortCourseEditModal
-      v-if="canManage"
-      :open="editModalOpen"
-      :course-id="editCourseId"
-      @close="closeEditModal"
-      @saved="shortCourseSaved"
-    />
+    <ShortCourseEditModal v-if="canManage" :open="editModalOpen" :course-id="editCourseId" @close="closeEditModal" @saved="shortCourseSaved" />
   </section>
 </template>
-
-<style scoped>
-header,.header-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{margin:0}header p{margin:6px 0 0;color:#64748b}.filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.filters input{flex:2 1 280px}.filters select{flex:1 1 150px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:12px;border:1px solid #e2e8f0;text-align:left;vertical-align:top}td:first-child strong,td:first-child small{display:block}td:first-child small{margin-top:4px;color:#64748b}button{padding:8px 12px;border:0;border-radius:8px;margin-left:5px;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.primary{background:#2563eb;color:#fff}.error{color:#dc2626}.notice{margin:14px 0;padding:12px;border-radius:10px;background:#fff}.result{display:grid;gap:4px;border-left:4px solid #16a34a}.active-count,.inactive-count{display:block;white-space:nowrap}.active-count{color:#15803d}.inactive-count{color:#64748b}.transfer-status-counts{display:block;margin-top:4px;color:#64748b;white-space:nowrap}.empty{text-align:center;color:#64748b;padding:18px}.row-actions{white-space:nowrap}@media(max-width:720px){header{align-items:flex-start;flex-direction:column}.header-actions{flex-wrap:wrap}.row-actions{white-space:normal}}
-</style>

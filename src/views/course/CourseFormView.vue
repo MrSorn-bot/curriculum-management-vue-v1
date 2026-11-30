@@ -83,46 +83,64 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="page">
-    <header>
+  <section class="grid max-w-5xl gap-5 text-slate-900">
+    <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1>{{ courseId ? 'แก้ไขรายวิชา' : 'เพิ่มรายวิชา' }}</h1>
-        <p>จัดการข้อมูลรายวิชาปกติ</p>
+        <h1 class="m-0 text-3xl font-bold text-blue-950">{{ courseId ? 'แก้ไขรายวิชา' : 'เพิ่มรายวิชา' }}</h1>
+        <p class="mt-1.5 text-slate-500">จัดการข้อมูลรายวิชาปกติ</p>
       </div>
-      <button @click="router.push('/courses')">กลับ</button>
+      <button
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"
+        @click="router.push('/courses')">กลับ</button>
     </header>
 
-    <form class="card grid" @submit.prevent="save">
-      <label>รหัสรายวิชา<input v-model="form.courseCode" required /></label>
-
-      <label>สาขาเจ้าของ
-        <select v-model="form.ownerMajorId">
+    <form class="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2"
+      @submit.prevent="save">
+      <label class="grid gap-1.5 font-semibold text-slate-700">รหัสรายวิชา<input v-model="form.courseCode"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          required /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700">สาขาเจ้าของ<select v-model="form.ownerMajorId"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal">
           <option :value="null">ไม่ระบุสาขาเจ้าของ</option>
-          <option v-for="major in majors" :key="major.majorId" :value="major.majorId">
-            {{ major.majorNameTh }}
-          </option>
-        </select>
-      </label>
-      <label>ปีรายวิชา<input v-model.number="form.courseYear" min="2400" max="2700" placeholder="เช่น 2569" type="number" /></label>
-      <label>สถานะ
-        <select v-model="form.status"><option>ACTIVE</option><option>INACTIVE</option></select>
-      </label>
-      <label class="full">ชื่อภาษาไทย<input v-model="form.courseNameTh" required /></label>
-      <label class="full">ชื่อภาษาอังกฤษ<input v-model="form.courseNameEn" /></label>
-      <label>หน่วยกิต<input v-model.number="form.credit" min="0" type="number" required /></label>
-      <label>ทฤษฎี<input v-model.number="form.lectureHours" min="0" type="number" required /></label>
-      <label>ปฏิบัติ<input v-model.number="form.practiceHours" min="0" type="number" required /></label>
-      <label>ศึกษาด้วยตนเอง<input v-model.number="form.selfStudyHours" min="0" type="number" required /></label>
-      <label class="full">คำอธิบายไทย<textarea v-model="form.descriptionTh" rows="4" /></label>
-      <label class="full">คำอธิบายอังกฤษ<textarea v-model="form.descriptionEn" rows="4" /></label>
-      <footer class="full">
-        <button type="button" @click="router.push('/courses')">ยกเลิก</button>
-        <button class="primary" :disabled="saving">{{ saving ? 'กำลังบันทึก...' : 'บันทึก' }}</button>
-      </footer>
+          <option v-for="major in majors" :key="major.majorId" :value="major.majorId">{{ major.majorNameTh }}</option>
+        </select></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700">ปีรายวิชา<input v-model.number="form.courseYear"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal" min="2400" max="2700"
+          placeholder="เช่น 2569" type="number" /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700">สถานะ<select v-model="form.status"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal">
+          <option>ACTIVE</option>
+          <option>INACTIVE</option>
+        </select></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700 md:col-span-2">ชื่อภาษาไทย<input
+          v-model="form.courseNameTh" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal"
+          required /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700 md:col-span-2">ชื่อภาษาอังกฤษ<input
+          v-model="form.courseNameEn"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal" /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700">หน่วยกิต<input v-model.number="form.credit"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal" min="0" type="number"
+          required /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700">ทฤษฎี<input v-model.number="form.lectureHours"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal" min="0" type="number"
+          required /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700">ปฏิบัติ<input v-model.number="form.practiceHours"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal" min="0" type="number"
+          required /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700">ศึกษาด้วยตนเอง<input v-model.number="form.selfStudyHours"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal" min="0" type="number"
+          required /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700 md:col-span-2">คำอธิบายไทย<textarea
+          v-model="form.descriptionTh" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal"
+          rows="4" /></label>
+      <label class="grid gap-1.5 font-semibold text-slate-700 md:col-span-2">คำอธิบายอังกฤษ<textarea
+          v-model="form.descriptionEn" class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal"
+          rows="4" /></label>
+      <footer class="flex justify-end gap-2 md:col-span-2"><button
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"
+          type="button" @click="router.push('/courses')">ยกเลิก</button><button
+          class="rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          :disabled="saving">{{ saving ? 'กำลังบันทึก...' : 'บันทึก' }}</button></footer>
     </form>
   </section>
 </template>
-
-<style scoped>
-.page{display:grid;gap:18px;max-width:980px}.page header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px}.page h1,.page p{margin:0}.page p{color:#64748b}.card{padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid label{display:grid;gap:6px;font-weight:600}.full{grid-column:span 2}input,select,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}button{padding:9px 14px;border:0;border-radius:9px;cursor:pointer}.primary{background:#2563eb;color:#fff}@media(max-width:680px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
-</style>

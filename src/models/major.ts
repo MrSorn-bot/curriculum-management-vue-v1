@@ -5,6 +5,7 @@ export interface Major {
   curriculumId: number
   curriculumCode: string
   curriculumNameTh: string
+  curriculumYear?: number | null
   majorNameTh: string
   majorNameEn: string | null
   description: string | null
@@ -12,7 +13,6 @@ export interface Major {
   minTotalCredits: number
   status: EntityStatus | string
   sortOrder: number
-  
 }
 
 export interface CreateMajorRequest {

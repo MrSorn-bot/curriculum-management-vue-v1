@@ -2020,7 +2020,7 @@ onMounted(load)
       </p>
 
       <button
-        class="primary"
+        class="primary bg-blue-600 text-white hover:bg-blue-700"
         type="button"
         @click="backToTransfers"
       >
@@ -2034,7 +2034,7 @@ onMounted(load)
 
     <template v-else>
 
-      <div class="context-card">
+      <div class="context-card rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
 
         <!-- OLD -->
         <div class="context-side">
@@ -2117,12 +2117,8 @@ onMounted(load)
           </span>
 
           <span
-            class="status"
-            :class="
-              context
-                ?.status
-                ?.toLowerCase()
-            "
+            class="status inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700"
+            :class="context ?.status ?.toLowerCase()"
           >
             {{
               context?.status ||
@@ -2138,14 +2134,14 @@ onMounted(load)
 
       <p
         v-if="error"
-        class="message error"
+        class="message error rounded-lg px-3.5 py-3 text-red-700"
       >
         {{ error }}
       </p>
 
       <p
         v-if="success"
-        class="message success"
+        class="message success rounded-lg px-3.5 py-3 bg-green-600 text-white hover:bg-green-700"
       >
         {{ success }}
       </p>
@@ -2169,7 +2165,6 @@ onMounted(load)
 
           <div class="section-actions">
             <button
-              v-if="canManage"
               type="button"
               @click="
                 backToTransfers
@@ -2179,6 +2174,7 @@ onMounted(load)
             </button>
 
             <button
+              v-if="canManage"
               type="button"
               :disabled="
                 loading ||
@@ -2191,7 +2187,7 @@ onMounted(load)
 
             <button
               v-if="canManage"
-              class="primary"
+              class="primary bg-blue-600 text-white hover:bg-blue-700"
               type="button"
               :disabled="
                 loading ||
@@ -2207,7 +2203,7 @@ onMounted(load)
           </div>
         </header>
 
-        <div class="table-wrap">
+        <div class="table-wrap overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <table>
             <thead>
               <tr>
@@ -2238,7 +2234,7 @@ onMounted(load)
               <tr v-if="loading">
                 <td
                   colspan="5"
-                  class="empty"
+                  class="empty text-center text-slate-500"
                 >
                   กำลังโหลดข้อมูล...
                 </td>
@@ -2251,7 +2247,7 @@ onMounted(load)
               >
                 <td
                   colspan="5"
-                  class="empty"
+                  class="empty text-center text-slate-500"
                 >
                   ยังไม่มีผลการเทียบรายวิชา
                 </td>
@@ -2286,17 +2282,14 @@ onMounted(load)
 
                 <td>
                   <span
-                    class="status"
-                    :class="
-                      item.status
-                        .toLowerCase()
-                    "
+                    class="status inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700"
+                    :class="item.status .toLowerCase()"
                   >
                     {{ item.status }}
                   </span>
                 </td>
 
-                <td class="row-actions">
+                <td class="row-actions flex flex-wrap items-center justify-end gap-2">
                   <button
                     v-if="canManage"
                     type="button"
@@ -2309,7 +2302,7 @@ onMounted(load)
 
                   <button
                     v-if="canManage"
-                    class="danger"
+                    class="danger bg-red-600 text-white hover:bg-red-700"
                     type="button"
                     @click="
                       remove(
@@ -2333,7 +2326,7 @@ onMounted(load)
 
     <div
       v-if="canManage && createOpen"
-      class="backdrop"
+      class="backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
       @click.self="
         closeCreateModal
       "
@@ -2421,14 +2414,14 @@ onMounted(load)
 
         <p
           v-if="createError"
-          class="message error"
+          class="message error rounded-lg px-3.5 py-3 text-red-700"
         >
           {{ createError }}
         </p>
 
         <p
           v-if="autoMatchSummaryText"
-          class="message auto-summary"
+          class="message auto-summary rounded-lg px-3.5 py-3"
         >
           {{ autoMatchSummaryText }}
         </p>
@@ -2688,7 +2681,7 @@ onMounted(load)
               </small>
 
               <button
-                class="danger remove-row"
+                class="danger remove-row bg-red-600 text-white hover:bg-red-700"
                 type="button"
                 @click="
                   removeRow(index)
@@ -2726,7 +2719,7 @@ onMounted(load)
           </button>
 
           <button
-            class="primary"
+            class="primary bg-blue-600 text-white hover:bg-blue-700"
             type="submit"
             :disabled="saving"
           >
@@ -2746,7 +2739,7 @@ onMounted(load)
 
     <div
       v-if="canManage && editOpen"
-      class="backdrop"
+      class="backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
       @click.self="
         editOpen = false
       "
@@ -2976,7 +2969,7 @@ onMounted(load)
         </label>
 
         <!-- ACTION -->
-        <div class="form-actions">
+        <div class="form-actions flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             :disabled="saving"
@@ -2988,7 +2981,7 @@ onMounted(load)
           </button>
 
           <button
-            class="primary"
+            class="primary bg-blue-600 text-white hover:bg-blue-700"
             type="submit"
             :disabled="saving"
           >
@@ -3139,13 +3132,13 @@ p {
 .context-label {
   color: #64748b;
 
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .major-name {
   color: #334155;
 
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .direction {
@@ -3229,7 +3222,7 @@ th {
 
   color: #475569;
 
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .course-cell {
@@ -3461,7 +3454,7 @@ button:disabled {
 .modal-context span {
   color: #475569;
 
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .modal-arrow {
@@ -3639,7 +3632,7 @@ select:focus {
 
   color: #64748b;
 
-  font-size: 13px;
+  font-size: 16px;
 }
 
 /* =========================================================
@@ -3707,7 +3700,7 @@ select:focus {
   background: #dbeafe;
   color: #1d4ed8;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .row-warning {

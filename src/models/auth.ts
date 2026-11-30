@@ -14,6 +14,17 @@ export interface RegisterRequest {
   phoneNumber?: string | null
 }
 
+export interface UpdateProfileRequest {
+  email: string
+  fullName: string | null
+  phoneNumber: string | null
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
+}
+
 export interface AuthUser {
   id: string
   userName: string

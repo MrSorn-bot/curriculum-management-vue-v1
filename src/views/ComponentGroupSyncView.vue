@@ -132,14 +132,14 @@ onMounted(loadComponentTypes)
 </script>
 
 <template>
-  <section class="page">
+  <section class="page min-w-0 text-slate-900">
     <nav class="breadcrumb">
       <RouterLink to="/curriculums">ระบบจัดการหลักสูตร</RouterLink>
       <span>›</span>
       <span>ซิงก์หมวดวิชาให้สาขา</span>
     </nav>
 
-    <header class="page-header">
+    <header class="page-header mb-6 flex flex-wrap items-center justify-between gap-4">
       <h1>ซิงก์หมวดวิชาให้สาขา</h1>
       <p>เลือกหมวดวิชาหนึ่งรายการ แล้วเลือกหลักสูตรทั้งหมดหรือเลือกเฉพาะบางสาขา</p>
     </header>
@@ -160,8 +160,8 @@ onMounted(loadComponentTypes)
       </label>
     </div>
 
-    <p v-if="loadingPreview" class="notice">กำลังเตรียมข้อมูล...</p>
-    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <p v-if="loadingPreview" class="notice rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-3 text-blue-800">กำลังเตรียมข้อมูล...</p>
+    <p v-if="errorMessage" class="error text-red-700">{{ errorMessage }}</p>
 
     <template v-if="preview">
       <article class="panel">
@@ -249,7 +249,7 @@ onMounted(loadComponentTypes)
         </div>
         <button
           type="button"
-          class="primary sync-button"
+          class="primary sync-button bg-blue-600 text-white hover:bg-blue-700"
           :disabled="syncing || componentTypeId <= 0 || selectedMajorIds.length === 0"
           @click="syncGroups"
         >

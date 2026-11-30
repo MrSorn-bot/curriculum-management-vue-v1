@@ -237,14 +237,14 @@ const save = async () => {
 </script>
 
 <template>
-  <div v-if="open" class="backdrop" @click.self="emit('close')">
-    <form class="modal" @submit.prevent="save">
+  <div v-if="open" class="backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4" @click.self="emit('close')">
+    <form class="modal max-h-[90vh] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-2xl" @submit.prevent="save">
       <header>
         <h2>{{ title }}</h2>
         <button type="button" @click="emit('close')">ปิด</button>
       </header>
 
-      <p v-if="error" class="error">{{ error }}</p>
+      <p v-if="error" class="error text-red-700">{{ error }}</p>
 
       <p v-if="result" class="result">
         สร้าง {{ result.createdCount }} / อัปเดต {{ result.updatedCount }}
@@ -261,7 +261,7 @@ const save = async () => {
         <section v-if="isCurriculumFlow" class="major-picker">
           <strong>เลือกสาขาในหลักสูตรนี้</strong>
 
-          <p v-if="!majors.length" class="empty">หลักสูตรนี้ยังไม่มีสาขา</p>
+          <p v-if="!majors.length" class="empty text-center text-slate-500">หลักสูตรนี้ยังไม่มีสาขา</p>
 
           <details v-else>
             <summary>
@@ -317,7 +317,7 @@ const save = async () => {
           </span>
         </p>
 
-        <p v-if="selectedComponentTypeId !== null && !visibleGroups.length" class="empty">
+        <p v-if="selectedComponentTypeId !== null && !visibleGroups.length" class="empty text-center text-slate-500">
           หมวดวิชานี้ยังไม่มีกลุ่มวิชา
         </p>
 
@@ -346,7 +346,7 @@ const save = async () => {
         <footer>
           <button type="button" @click="emit('close')">ยกเลิก</button>
           <button
-            class="primary"
+            class="primary bg-blue-600 text-white hover:bg-blue-700"
             :disabled="!selectedMajorCount || !selectedCount || hasInvalidCredits || saving"
           >
             {{ saving ? 'กำลังบันทึก...' : 'บันทึก' }}

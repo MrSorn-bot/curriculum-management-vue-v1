@@ -1,11 +1,12 @@
 import { defineStore } from 'pinia'
 import { authService } from '@/services/authService'
-import {
-  clearStoredAuth,
-  getStoredToken,
-  saveToken,
-} from '@/services/authStorage'
-import type { AuthUser, LoginRequest } from '@/models/auth'
+import { clearStoredAuth, getStoredToken, saveToken } from '@/services/authStorage'
+import type {
+  AuthUser,
+  ChangePasswordRequest,
+  LoginRequest,
+  UpdateProfileRequest,
+} from '@/models/auth'
 
 interface AuthState {
   user: AuthUser | null
@@ -32,9 +33,7 @@ export const useAuthStore = defineStore('auth', {
     isUser: (state) => state.user?.roles?.includes('User') ?? false,
 
     isStaff: (state) =>
-      state.user?.roles?.includes('Staff') ||
-      state.user?.roles?.includes('Admin') ||
-      false,
+      state.user?.roles?.includes('Staff') || state.user?.roles?.includes('Admin') || false,
 
     isAdmin: (state) => state.user?.roles?.includes('Admin') ?? false,
   },
@@ -76,6 +75,16 @@ export const useAuthStore = defineStore('auth', {
       }
 
       this.initialized = true
+    },
+
+    async updateProfile(payload: UpdateProfileRequest) {
+      const response = await authService.updateProfile(payload)
+      this.user = response.data
+      return response.data
+    },
+
+    async changePassword(payload: ChangePasswordRequest) {
+      await authService.changePassword(payload)
     },
 
     logout() {

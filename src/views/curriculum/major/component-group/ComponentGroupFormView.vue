@@ -960,13 +960,13 @@ const save = async () => {
 </script>
 
 <template>
-  <section class="page">
+  <section class="page min-w-0 text-slate-900">
 
     <!-- ==================================================
          HEADER
     =================================================== -->
 
-    <header class="page-header">
+    <header class="page-header mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1>
           {{
@@ -998,7 +998,7 @@ const save = async () => {
     =================================================== -->
 
     <form
-      class="card"
+      class="card rounded-xl border border-slate-200 bg-white shadow-sm"
       @submit.prevent="save"
     >
 
@@ -1285,7 +1285,7 @@ const save = async () => {
                 filteredGroupTypes.length ===
                 0
               "
-              class="empty"
+              class="empty text-center text-slate-500"
             >
               <strong>
                 ไม่พบกลุ่มวิชา
@@ -1305,17 +1305,7 @@ const save = async () => {
                 item.groupTypeId
               "
               class="group-card"
-              :class="{
-                selected:
-                  isGroupSelected(
-                    item.groupTypeId,
-                  ),
-
-                disabled:
-                  isGroupExisting(
-                    item.groupTypeId,
-                  ),
-              }"
+              :class="{ selected: isGroupSelected( item.groupTypeId, ), disabled: isGroupExisting( item.groupTypeId, ), }"
             >
 
               <!-- Group Header -->
@@ -1494,7 +1484,7 @@ const save = async () => {
         </button>
 
         <button
-          class="primary"
+          class="primary bg-blue-600 text-white hover:bg-blue-700"
           :disabled="
             saving ||
             loading ||
@@ -1641,7 +1631,7 @@ select:focus {
 .major-name-en {
   color: #64748b;
 
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .major-context > small {
@@ -1947,7 +1937,7 @@ select:focus {
 
   color: #1e40af;
 
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
 }
 
